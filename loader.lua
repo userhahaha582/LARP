@@ -1,383 +1,245 @@
 --[[
-    LARP | Script Hub Loader
-    Select a script from the list, then press LOAD.
-    Repository: https://github.com/userhahaha582/LARP
+    NURSULTAN LOADER
+    Purple Edition
+    Version 1.0
+
+    Main script hosted on GitHub:
+    https://raw.githubusercontent.com/userhahaha582/LARP/refs/heads/main/LARP.lua
 ]]
 
-local BASE_URL = "https://raw.githubusercontent.com/userhahaha582/LARP/main/"
-
--- Add more scripts here. Each file must exist in the repository root.
-local SCRIPT_LIST = {
-    { Name = "LARP", File = "LARP.lua", Description = "Main LARP client" },
-    { Name = "Special Script", File = "Special.lua", Description = "Your selected special script" },
-}
+local SCRIPT_URL = "https://raw.githubusercontent.com/userhahaha582/LARP/refs/heads/main/LARP.lua"
 
 local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
-local HttpService = game:GetService("HttpService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
 local player = Players.LocalPlayer
+local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
 
-local function notify(message)
-    pcall(function()
-        game:GetService("StarterGui"):SetCore("SendNotification", {
-            Title = "LARP",
-            Text = tostring(message),
-            Duration = 4
-        })
-    end)
-end
-
--- Remove previous UI instance.
-local coreGui = game:GetService("CoreGui")
-local old = coreGui:FindFirstChild("LARP_ScriptHub")
-if old then old:Destroy() end
-if player and player:FindFirstChild("PlayerGui") then
-    local oldPlayerGui = player.PlayerGui:FindFirstChild("LARP_ScriptHub")
-    if oldPlayerGui then oldPlayerGui:Destroy() end
-end
+-- Remove an older copy of the loader
+pcall(function()
+    local old = guiParent:FindFirstChild("NURSULTAN_LOADER")
+    if old then old:Destroy() end
+end)
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "LARP_ScriptHub"
+gui.Name = "NURSULTAN_LOADER"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = guiParent
 
-local parented = pcall(function() gui.Parent = coreGui end)
-if not parented then gui.Parent = player:WaitForChild("PlayerGui") end
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.fromOffset(330, 225)
+main.Position = UDim2.new(0.5, -165, 0.5, -112)
+main.BackgroundColor3 = Color3.fromRGB(20, 15, 30)
+main.BorderSizePixel = 0
+main.Parent = gui
 
-local function make(className, props, parent)
-    local obj = Instance.new(className)
-    for key, value in pairs(props) do
-        obj[key] = value
-    end
-    obj.Parent = parent
-    return obj
-end
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 13)
+corner.Parent = main
 
-local function corner(parent, radius)
-    make("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
-end
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(155, 80, 255)
+stroke.Thickness = 1.7
+stroke.Parent = main
 
-local function outline(parent, color, thickness, transparency)
-    make("UIStroke", {
-        Color = color,
-        Thickness = thickness or 1,
-        Transparency = transparency or 0
-    }, parent)
-end
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(31, 21, 47)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 13, 26))
+})
+gradient.Rotation = 90
+gradient.Parent = main
 
-local C = {
-    Background = Color3.fromRGB(12, 15, 23),
-    Panel = Color3.fromRGB(18, 23, 35),
-    Panel2 = Color3.fromRGB(24, 31, 47),
-    Accent = Color3.fromRGB(83, 128, 255),
-    AccentDark = Color3.fromRGB(48, 83, 181),
-    Text = Color3.fromRGB(239, 243, 255),
-    Muted = Color3.fromRGB(139, 151, 178),
-    Border = Color3.fromRGB(43, 55, 79),
-    Green = Color3.fromRGB(105, 220, 165),
-}
+local header = Instance.new("TextLabel")
+header.Size = UDim2.new(1, -55, 0, 48)
+header.Position = UDim2.fromOffset(18, 8)
+header.BackgroundTransparency = 1
+header.Text = "NURSULTAN"
+header.TextColor3 = Color3.fromRGB(198, 145, 255)
+header.Font = Enum.Font.GothamBold
+header.TextSize = 25
+header.TextXAlignment = Enum.TextXAlignment.Left
+header.Parent = main
 
-local main = make("Frame", {
-    Name = "Window",
-    Size = UDim2.fromOffset(390, 300),
-    Position = UDim2.new(0.5, -195, 0.5, -150),
-    BackgroundColor3 = C.Background,
-    BorderSizePixel = 0,
-}, gui)
-corner(main, 12)
-outline(main, C.Border, 1)
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(30, 30)
+close.Position = UDim2.new(1, -40, 0, 12)
+close.BackgroundColor3 = Color3.fromRGB(55, 35, 70)
+close.Text = "×"
+close.TextColor3 = Color3.fromRGB(230, 215, 245)
+close.Font = Enum.Font.GothamBold
+close.TextSize = 21
+close.AutoButtonColor = false
+close.Parent = main
+Instance.new("UICorner", close).CornerRadius = UDim.new(0, 8)
 
-local top = make("Frame", {
-    Size = UDim2.new(1, 0, 0, 62),
-    BackgroundColor3 = C.Panel,
-    BorderSizePixel = 0,
-}, main)
-corner(top, 12)
+local subtitle = Instance.new("TextLabel")
+subtitle.Position = UDim2.fromOffset(19, 53)
+subtitle.Size = UDim2.new(1, -38, 0, 20)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "ADVANCED SCRIPT LOADER  •  v1.0"
+subtitle.TextColor3 = Color3.fromRGB(151, 132, 170)
+subtitle.Font = Enum.Font.Gotham
+subtitle.TextSize = 10
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.Parent = main
 
-make("Frame", {
-    Position = UDim2.new(0, 0, 1, -12),
-    Size = UDim2.new(1, 0, 0, 12),
-    BackgroundColor3 = C.Panel,
-    BorderSizePixel = 0,
-}, top)
+local divider = Instance.new("Frame")
+divider.Position = UDim2.fromOffset(18, 82)
+divider.Size = UDim2.new(1, -36, 0, 1)
+divider.BackgroundColor3 = Color3.fromRGB(83, 58, 105)
+divider.BorderSizePixel = 0
+divider.Parent = main
 
-local logo = make("Frame", {
-    Position = UDim2.fromOffset(17, 15),
-    Size = UDim2.fromOffset(32, 32),
-    BackgroundColor3 = C.AccentDark,
-    BorderSizePixel = 0,
-}, top)
-corner(logo, 9)
-make("TextLabel", {
-    BackgroundTransparency = 1,
-    Size = UDim2.fromScale(1, 1),
-    Font = Enum.Font.GothamBlack,
-    Text = "L",
-    TextColor3 = C.Text,
-    TextSize = 20,
-}, logo)
+local status = Instance.new("TextLabel")
+status.Position = UDim2.fromOffset(19, 96)
+status.Size = UDim2.new(1, -38, 0, 22)
+status.BackgroundTransparency = 1
+status.Text = "Status: Ready"
+status.TextColor3 = Color3.fromRGB(194, 180, 210)
+status.Font = Enum.Font.Gotham
+status.TextSize = 12
+status.TextXAlignment = Enum.TextXAlignment.Left
+status.Parent = main
 
-make("TextLabel", {
-    BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(59, 12),
-    Size = UDim2.fromOffset(220, 22),
-    Font = Enum.Font.GothamBold,
-    Text = "LARP",
-    TextColor3 = C.Text,
-    TextSize = 17,
-    TextXAlignment = Enum.TextXAlignment.Left,
-}, top)
+local loadButton = Instance.new("TextButton")
+loadButton.Position = UDim2.fromOffset(19, 137)
+loadButton.Size = UDim2.new(1, -38, 0, 43)
+loadButton.BackgroundColor3 = Color3.fromRGB(117, 55, 184)
+loadButton.Text = "LOAD"
+loadButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+loadButton.Font = Enum.Font.GothamBold
+loadButton.TextSize = 15
+loadButton.AutoButtonColor = false
+loadButton.Parent = main
+Instance.new("UICorner", loadButton).CornerRadius = UDim.new(0, 9)
 
-make("TextLabel", {
-    BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(60, 34),
-    Size = UDim2.fromOffset(230, 16),
-    Font = Enum.Font.Gotham,
-    Text = "SCRIPT HUB  /  LOADER",
-    TextColor3 = C.Muted,
-    TextSize = 9,
-    TextXAlignment = Enum.TextXAlignment.Left,
-}, top)
+local footer = Instance.new("TextLabel")
+footer.Position = UDim2.fromOffset(18, 188)
+footer.Size = UDim2.new(1, -36, 0, 18)
+footer.BackgroundTransparency = 1
+footer.Text = "github.com/userhahaha582/LARP"
+footer.TextColor3 = Color3.fromRGB(125, 108, 143)
+footer.Font = Enum.Font.Gotham
+footer.TextSize = 9
+footer.Parent = main
 
-local close = make("TextButton", {
-    Position = UDim2.new(1, -43, 0, 15),
-    Size = UDim2.fromOffset(28, 28),
-    BackgroundColor3 = C.Panel2,
-    BorderSizePixel = 0,
-    Text = "×",
-    TextColor3 = C.Muted,
-    TextSize = 20,
-    Font = Enum.Font.Gotham,
-    AutoButtonColor = true,
-}, top)
-corner(close, 7)
-close.MouseButton1Click:Connect(function() gui:Destroy() end)
+-- Drag the loader by its header area
+local dragging = false
+local dragInput
+local dragStart
+local startPosition
 
-make("TextLabel", {
-    BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(20, 78),
-    Size = UDim2.new(1, -40, 0, 22),
-    Font = Enum.Font.GothamBold,
-    Text = "SELECT YOUR SCRIPT",
-    TextColor3 = C.Text,
-    TextSize = 12,
-    TextXAlignment = Enum.TextXAlignment.Left,
-}, main)
-
-make("TextLabel", {
-    BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(20, 101),
-    Size = UDim2.new(1, -40, 0, 18),
-    Font = Enum.Font.Gotham,
-    Text = "Choose a script below. LOAD will launch your selection.",
-    TextColor3 = C.Muted,
-    TextSize = 10,
-    TextXAlignment = Enum.TextXAlignment.Left,
-}, main)
-
-local selectedIndex = 1
-local dropdownOpen = false
-
-local selector = make("TextButton", {
-    Position = UDim2.fromOffset(20, 132),
-    Size = UDim2.new(1, -40, 0, 48),
-    BackgroundColor3 = C.Panel2,
-    BorderSizePixel = 0,
-    Text = "",
-    AutoButtonColor = false,
-}, main)
-corner(selector, 8)
-outline(selector, C.Border, 1)
-
-local selectedName = make("TextLabel", {
-    BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(14, 5),
-    Size = UDim2.new(1, -48, 0, 20),
-    Font = Enum.Font.GothamBold,
-    TextColor3 = C.Text,
-    TextSize = 12,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    Text = SCRIPT_LIST[1].Name,
-}, selector)
-
-local selectedDescription = make("TextLabel", {
-    BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(14, 25),
-    Size = UDim2.new(1, -48, 0, 15),
-    Font = Enum.Font.Gotham,
-    TextColor3 = C.Muted,
-    TextSize = 9,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    Text = SCRIPT_LIST[1].Description,
-}, selector)
-
-local arrow = make("TextLabel", {
-    BackgroundTransparency = 1,
-    Position = UDim2.new(1, -34, 0, 0),
-    Size = UDim2.fromOffset(22, 48),
-    Font = Enum.Font.GothamBold,
-    Text = "⌄",
-    TextColor3 = C.Muted,
-    TextSize = 17,
-}, selector)
-
-local options = make("Frame", {
-    Position = UDim2.fromOffset(20, 184),
-    Size = UDim2.new(1, -40, 0, 0),
-    BackgroundColor3 = C.Panel,
-    BorderSizePixel = 0,
-    ClipsDescendants = true,
-    Visible = false,
-    ZIndex = 10,
-}, main)
-corner(options, 8)
-outline(options, C.Border, 1)
-
-local function refreshSelected()
-    local item = SCRIPT_LIST[selectedIndex]
-    selectedName.Text = item.Name
-    selectedDescription.Text = item.Description
-end
-
-local function closeDropdown()
-    dropdownOpen = false
-    options.Visible = false
-    options.Size = UDim2.new(1, -40, 0, 0)
-    arrow.Text = "⌄"
-end
-
-local function openDropdown()
-    dropdownOpen = true
-    options.Visible = true
-    options.Size = UDim2.new(1, -40, 0, math.min(#SCRIPT_LIST * 39, 156))
-    arrow.Text = "⌃"
-end
-
-for i, item in ipairs(SCRIPT_LIST) do
-    local option = make("TextButton", {
-        Position = UDim2.fromOffset(5, (i - 1) * 39 + 4),
-        Size = UDim2.new(1, -10, 0, 35),
-        BackgroundColor3 = C.Panel2,
-        BorderSizePixel = 0,
-        Text = item.Name,
-        TextColor3 = C.Text,
-        TextSize = 11,
-        Font = Enum.Font.GothamSemibold,
-        AutoButtonColor = true,
-        ZIndex = 11,
-    }, options)
-    corner(option, 6)
-    option.MouseButton1Click:Connect(function()
-        selectedIndex = i
-        refreshSelected()
-        closeDropdown()
-    end)
-end
-
-selector.MouseButton1Click:Connect(function()
-    if dropdownOpen then closeDropdown() else openDropdown() end
-end)
-
-local loadButton = make("TextButton", {
-    Position = UDim2.fromOffset(20, 196),
-    Size = UDim2.new(1, -40, 0, 43),
-    BackgroundColor3 = C.AccentDark,
-    BorderSizePixel = 0,
-    Text = "LOAD  →",
-    TextColor3 = C.Text,
-    TextSize = 12,
-    Font = Enum.Font.GothamBold,
-    AutoButtonColor = true,
-}, main)
-corner(loadButton, 8)
-
-local status = make("TextLabel", {
-    BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(20, 247),
-    Size = UDim2.new(1, -40, 0, 18),
-    Font = Enum.Font.Gotham,
-    Text = "●  READY",
-    TextColor3 = C.Green,
-    TextSize = 9,
-    TextXAlignment = Enum.TextXAlignment.Left,
-}, main)
-
-local loading = false
-loadButton.MouseButton1Click:Connect(function()
-    if loading then return end
-    closeDropdown()
-
-    local item = SCRIPT_LIST[selectedIndex]
-    loading = true
-    loadButton.Text = "LOADING..."
-    loadButton.AutoButtonColor = false
-    status.TextColor3 = C.Muted
-    status.Text = "●  DOWNLOADING " .. string.upper(item.Name)
-
-    local url = BASE_URL .. item.File
-    local ok, source = pcall(function()
-        return game:HttpGet(url)
-    end)
-
-    if not ok or type(source) ~= "string" or #source == 0 then
-        status.TextColor3 = Color3.fromRGB(255, 125, 125)
-        status.Text = "●  DOWNLOAD FAILED - CHECK FILE: " .. item.File
-        warn("[LARP] Download failed:", source)
-    else
-        local compileOk, chunkOrError = pcall(loadstring, source)
-        if not compileOk or type(chunkOrError) ~= "function" then
-            status.TextColor3 = Color3.fromRGB(255, 125, 125)
-            status.Text = "●  COMPILE ERROR"
-            warn("[LARP] Compile error:", chunkOrError)
-        else
-            status.TextColor3 = C.Green
-            status.Text = "●  STARTING " .. string.upper(item.Name)
-            local runOk, runError = pcall(chunkOrError)
-            if not runOk then
-                status.TextColor3 = Color3.fromRGB(255, 125, 125)
-                status.Text = "●  SCRIPT ERROR"
-                warn("[LARP] Runtime error:", runError)
-            else
-                status.TextColor3 = C.Green
-                status.Text = "●  " .. string.upper(item.Name) .. " LOADED"
-            end
-        end
-    end
-
-    loading = false
-    loadButton.Text = "LOAD  →"
-    loadButton.AutoButtonColor = true
-end)
-
--- Drag window from header.
-local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
-top.InputBegan:Connect(function(input)
+header.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         dragStart = input.Position
-        startPos = main.Position
+        startPosition = main.Position
+
         input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
         end)
     end
 end)
 
-top.InputChanged:Connect(function(input)
+header.InputChanged:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseMovement
         or input.UserInputType == Enum.UserInputType.Touch then
         dragInput = input
     end
 end)
 
-UIS.InputChanged:Connect(function(input)
-    if dragging and (input == dragInput or input.UserInputType == Enum.UserInputType.Touch) then
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input == dragInput then
         local delta = input.Position - dragStart
         main.Position = UDim2.new(
-            startPos.X.Scale, startPos.X.Offset + delta.X,
-            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
         )
     end
 end)
 
-notify("Select a script, then press LOAD.")
+local busy = false
+
+local function setStatus(message, color)
+    status.Text = "Status: " .. message
+    status.TextColor3 = color or Color3.fromRGB(194, 180, 210)
+end
+
+close.MouseButton1Click:Connect(function()
+    gui:Destroy()
+end)
+
+loadButton.MouseEnter:Connect(function()
+    if not busy then
+        TweenService:Create(loadButton, TweenInfo.new(0.15), {
+            BackgroundColor3 = Color3.fromRGB(145, 76, 215)
+        }):Play()
+    end
+end)
+
+loadButton.MouseLeave:Connect(function()
+    if not busy then
+        TweenService:Create(loadButton, TweenInfo.new(0.15), {
+            BackgroundColor3 = Color3.fromRGB(117, 55, 184)
+        }):Play()
+    end
+end)
+
+loadButton.MouseButton1Click:Connect(function()
+    if busy then return end
+    busy = true
+    loadButton.Text = "LOADING..."
+    loadButton.BackgroundColor3 = Color3.fromRGB(83, 52, 112)
+    setStatus("Downloading from GitHub...")
+
+    local requestOk, source = pcall(function()
+        return game:HttpGet(SCRIPT_URL)
+    end)
+
+    if not requestOk or type(source) ~= "string" or #source == 0 then
+        setStatus("Download failed — check URL/network", Color3.fromRGB(255, 115, 115))
+        loadButton.Text = "TRY AGAIN"
+        loadButton.BackgroundColor3 = Color3.fromRGB(117, 55, 184)
+        busy = false
+        return
+    end
+
+    setStatus("Compiling script...")
+    local compileOk, chunk = pcall(function()
+        return loadstring(source)
+    end)
+
+    if not compileOk or type(chunk) ~= "function" then
+        setStatus("Compile failed — check Lua source", Color3.fromRGB(255, 115, 115))
+        loadButton.Text = "TRY AGAIN"
+        loadButton.BackgroundColor3 = Color3.fromRGB(117, 55, 184)
+        busy = false
+        return
+    end
+
+    setStatus("Starting LARP.lua...", Color3.fromRGB(170, 235, 180))
+    gui:Destroy()
+
+    local runOk, runError = pcall(chunk)
+    if not runOk then
+        warn("[NURSULTAN] Main script error: " .. tostring(runError))
+    end
+end)
+
+-- Entrance animation
+main.BackgroundTransparency = 1
+main.Size = UDim2.fromOffset(310, 210)
+
+TweenService:Create(main, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+    BackgroundTransparency = 0,
+    Size = UDim2.fromOffset(330, 225)
+}):Play()
