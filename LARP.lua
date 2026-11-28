@@ -1,764 +1,16 @@
--- LARP Black Menu + ESP + Head-Down Visual (Luau)
--- Intended for a Roblox Lua executor. Uses the Monolith library supplied by the user.
--- The supplied C++ memory offsets are intentionally not used: executor Luau accesses
--- Roblox instances through the normal game API, not uintptr_t memory offsets.
-
-local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+
 local LocalPlayer = Players.LocalPlayer
 
--- =========================================================
--- LARP startup console (in-game CMD-style loading screen)
--- The rest of the script starts only after LOAD is pressed.
--- =========================================================
-local StartupGui = Instance.new("ScreenGui")
-StartupGui.Name = "LARP_StartupConsole"
-StartupGui.ResetOnSpawn = false
-StartupGui.IgnoreGuiInset = true
-StartupGui.DisplayOrder = 999999
-
-local startupParent
-pcall(function()
-    if gethui then
-        startupParent = gethui()
-    end
-end)
-if not startupParent then
-    startupParent = LocalPlayer:WaitForChild("PlayerGui")
-end
-StartupGui.Parent = startupParent
-
-local startupFrame = Instance.new("Frame")
-startupFrame.Name = "Console"
-startupFrame.Size = UDim2.fromOffset(520, 300)
-startupFrame.Position = UDim2.new(0.5, -260, 0.5, -150)
-startupFrame.BackgroundColor3 = Color3.fromRGB(3, 3, 3)
-startupFrame.BorderSizePixel = 0
-startupFrame.Parent = StartupGui
-
-local startupCorner = Instance.new("UICorner")
-startupCorner.CornerRadius = UDim.new(0, 8)
-startupCorner.Parent = startupFrame
-
-local startupStroke = Instance.new("UIStroke")
-startupStroke.Color = Color3.fromRGB(75, 75, 75)
-startupStroke.Thickness = 1
-startupStroke.Parent = startupFrame
-
-local titleBar = Instance.new("Frame")
-titleBar.Size = UDim2.new(1, 0, 0, 32)
-titleBar.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
-titleBar.BorderSizePixel = 0
-titleBar.Parent = startupFrame
-
-local titleText = Instance.new("TextLabel")
-titleText.Size = UDim2.new(1, -16, 1, 0)
-titleText.Position = UDim2.fromOffset(12, 0)
-titleText.BackgroundTransparency = 1
-titleText.Text = "C:\\Windows\\System32\\cmd.exe  -  LARP"
-titleText.TextColor3 = Color3.fromRGB(225, 225, 225)
-titleText.Font = Enum.Font.Code
-titleText.TextSize = 13
-titleText.TextXAlignment = Enum.TextXAlignment.Left
-titleText.Parent = titleBar
-
-local consoleText = Instance.new("TextLabel")
-consoleText.Position = UDim2.fromOffset(16, 48)
-consoleText.Size = UDim2.new(1, -32, 0, 145)
-consoleText.BackgroundTransparency = 1
-consoleText.Text = "Microsoft Windows [Version 10.0.19045.0]\\n(c) Microsoft Corporation. All rights reserved.\\n\\nLARP SYSTEM INITIALIZED\\nChecking modules... OK\\nWaiting for user command...\\n\\nC:\\LARP> PRESS LOAD TO START"
-consoleText.TextColor3 = Color3.fromRGB(210, 210, 210)
-consoleText.Font = Enum.Font.Code
-consoleText.TextSize = 14
-consoleText.TextXAlignment = Enum.TextXAlignment.Left
-consoleText.TextYAlignment = Enum.TextYAlignment.Top
-consoleText.TextWrapped = true
-consoleText.Parent = startupFrame
-
-local loadButton = Instance.new("TextButton")
-loadButton.Name = "Load"
-loadButton.Size = UDim2.fromOffset(130, 38)
-loadButton.Position = UDim2.new(1, -146, 1, -54)
-loadButton.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-loadButton.BorderSizePixel = 0
-loadButton.Text = "LOAD"
-loadButton.TextColor3 = Color3.fromRGB(245, 245, 245)
-loadButton.Font = Enum.Font.Code
-loadButton.TextSize = 16
-loadButton.Parent = startupFrame
-
-local loadCorner = Instance.new("UICorner")
-loadCorner.CornerRadius = UDim.new(0, 5)
-loadCorner.Parent = loadButton
-
-local loadStroke = Instance.new("UIStroke")
-loadStroke.Color = Color3.fromRGB(100, 100, 100)
-loadStroke.Thickness = 1
-loadStroke.Parent = loadButton
-
--- Allow dragging the startup console by its title bar.
-do
-    local UserInputService = game:GetService("UserInputService")
-    local dragging = false
-    local dragInput, dragStart, startPosition
-
-    titleBar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPosition = startupFrame.Position
-            dragInput = input
-        end
-    end)
-
-    titleBar.InputChanged:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseMovement
-            or input.UserInputType == Enum.UserInputType.Touch then
-            dragInput = input
-        end
-    end)
-
-    UserInputService.InputChanged:Connect(function(input)
-        if dragging and input == dragInput then
-            local delta = input.Position - dragStart
-            startupFrame.Position = UDim2.new(
-                startPosition.X.Scale, startPosition.X.Offset + delta.X,
-                startPosition.Y.Scale, startPosition.Y.Offset + delta.Y
-            )
-        end
-    end)
-
-    UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = false
-        end
-    end)
-end
-
-local loadPressed = false
-loadButton.MouseButton1Click:Connect(function()
-    if loadPressed then return end
-    loadPressed = true
-    loadButton.Text = "LOADING..."
-    loadButton.AutoButtonColor = false
-    consoleText.Text = consoleText.Text .. "\\n\\nC:\\LARP> load\\nStarting LARP modules..."
-    task.wait(0.35)
-    StartupGui:Destroy()
-end)
-
-repeat task.wait() until loadPressed
-
--- Load the supplied Monolith UI library.
-local library, notifications = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/i77lhm/Libraries/refs/heads/main/Monolith/Library.lua"
-))()
-
-local window = library:window({name = "LARP"})
-
--- Target ESP settings.
-local MARKER_IMAGE = "rbxassetid://114677874909839"
-local MARKER_SCALE = 2.6
-local MAX_DISTANCE = 60
-
-local targetesp = {
-    Enabled = false,
-    Color = Color3.fromRGB(255, 255, 255),
-}
-
-local Animation = {}
-Animation.__index = Animation
-
-function Animation.new(duration)
-    return setmetatable({duration = duration, progress = 0, value = 0}, Animation)
-end
-
-function Animation:update(dt, forward)
-    local step = dt / self.duration
-    self.progress = math.clamp(self.progress + (forward and step or -step), 0, 1)
-    self.value = 1 - (1 - self.progress) ^ 3
-end
-
-local anchor = Instance.new("Part")
-anchor.Name = "NebulaTargetESPAnchor"
-anchor.Anchored = true
-anchor.CanCollide = false
-anchor.CanQuery = false
-anchor.CanTouch = false
-anchor.Transparency = 1
-anchor.Size = Vector3.new(0.1, 0.1, 0.1)
-anchor.Parent = workspace.CurrentCamera
-
-local Pool = {}
-Pool.__index = Pool
-
-function Pool.new(adornee)
-    return setmetatable({adornee = adornee, items = {}, used = 0}, Pool)
-end
-
-function Pool:_make()
-    local gui = Instance.new("BillboardGui")
-    gui.Name = "NebulaTargetMarker"
-    gui.Adornee = self.adornee
-    gui.AlwaysOnTop = true
-    gui.LightInfluence = 0
-    gui.Size = UDim2.fromScale(1, 1)
-    gui.Enabled = false
-
-    local img = Instance.new("ImageLabel")
-    img.BackgroundTransparency = 1
-    img.AnchorPoint = Vector2.new(0.5, 0.5)
-    img.Position = UDim2.fromScale(0.5, 0.5)
-    img.Size = UDim2.fromScale(1, 1)
-    img.Image = MARKER_IMAGE
-    img.Parent = gui
-
-    gui.Parent = self.adornee
-
-    local item = {gui = gui, img = img}
-    table.insert(self.items, item)
-    return item
-end
-
-function Pool:Begin()
-    self.used = 0
-end
-
-function Pool:Add(offset, size, alpha, rotation)
-    self.used += 1
-    local item = self.items[self.used] or self:_make()
-    item.gui.Enabled = true
-    item.gui.StudsOffsetWorldSpace = offset
-    item.gui.Size = UDim2.fromScale(size, size)
-    item.img.ImageTransparency = 1 - math.clamp(alpha, 0, 1)
-    item.img.ImageColor3 = targetesp.Color
-    item.img.Rotation = rotation or 0
-end
-
-function Pool:End()
-    for i = self.used + 1, #self.items do
-        local item = self.items[i]
-        if item.gui.Enabled then
-            item.gui.Enabled = false
-        end
-    end
-end
-
-local pool = Pool.new(anchor)
-local anim = Animation.new(0.4)
-local target = nil
-local lastTarget = nil
-local rotAngle = 0
-local rotSpeed = 0
-local reversing = false
-
-local function setTarget(model)
-    target = model
-end
-
-RunService.RenderStepped:Connect(function(dt)
-    local hasTarget = targetesp.Enabled and target ~= nil and target.Parent ~= nil
-    if hasTarget then
-        lastTarget = target
-    end
-
-    anim:update(dt, hasTarget)
-    if not hasTarget and anim.value <= 0 then
-        lastTarget = nil
-    end
-
-    pool:Begin()
-    if lastTarget and lastTarget.Parent and anim.value > 0.01 then
-        local boundingCFrame = lastTarget:GetBoundingBox()
-        anchor.Position = boundingCFrame.Position
-
-        local k = dt * 60
-        if not reversing then
-            rotSpeed = math.min(rotSpeed + 0.01 * k, 2.3)
-            if rotSpeed >= 2.3 then
-                reversing = true
-            end
-        else
-            rotSpeed = math.max(rotSpeed - 0.01 * k, -2.3)
-            if rotSpeed <= -2.3 then
-                reversing = false
-            end
-        end
-        rotAngle = (rotAngle + rotSpeed * k) % 360
-        pool:Add(Vector3.zero, 1.8 * anim.value * MARKER_SCALE, anim.value, rotAngle)
-    end
-    pool:End()
-end)
-
--- Select the nearest other player within MAX_DISTANCE while the toggle is enabled.
-task.spawn(function()
-    while true do
-        task.wait(0.2)
-        local bestCharacter = nil
-        local bestDistance = MAX_DISTANCE
-
-        if targetesp.Enabled then
-            local myCharacter = LocalPlayer.Character
-            local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
-
-            if myRoot then
-                for _, player in ipairs(Players:GetPlayers()) do
-                    if player ~= LocalPlayer then
-                        local character = player.Character
-                        local root = character and character:FindFirstChild("HumanoidRootPart")
-                        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-
-                        if root and humanoid and humanoid.Health > 0 then
-                            local distance = (root.Position - myRoot.Position).Magnitude
-                            if distance < bestDistance then
-                                bestCharacter = character
-                                bestDistance = distance
-                            end
-                        end
-                    end
-                end
-            end
-        end
-
-        setTarget(bestCharacter)
-    end
-end)
-
-
-
-
--- =========================================================
--- Additional features ported from the supplied Rayfield script
--- Adapted to the existing Monolith menu and Roblox instance API.
--- =========================================================
-local UserInputService = game:GetService("UserInputService")
-local Lighting = game:GetService("Lighting")
-
-local OriginalAmbient = Lighting.Ambient
-local OriginalBrightness = Lighting.Brightness
-
-local S = {
-    Aimbot_Enabled = false,
-    Aimbot_WallCheck = true,
-    Aimbot_Target_NPCs = false,
-    Aim_Smoothing = 0.25,
-    Aim_FOV = 150,
-    Show_FOV = false,
-
-    ESP_Enabled = false,
-    Tracers_Enabled = false,
-    ESP_MaxDistance = math.huge,
-
-    NPC_ESP_Enabled = false,
-    NPC_Tracers_Enabled = false,
-    NPC_ESP_MaxDistance = 1500,
-
-    Fullbright_Enabled = false,
-    Prediction_Enabled = false,
-    Bullet_Speed = 1500,
-    AntiAim_HeadDown = false,
-}
-
--- =========================================================
--- Head-down visual pose (local cosmetic only)
--- This changes only the local Neck Motor6D transform. It is
--- not a network anti-aim, desync, or server-side orientation spoof.
--- =========================================================
-local headDownEnabled = false
-local activeNeck = nil
-local originalNeckTransform = nil
-local HEAD_DOWN_ANGLE = math.rad(90)
-
-local function findLocalNeck()
-    local character = LocalPlayer.Character
-    if not character then return nil end
-    local neck = character:FindFirstChild("Neck", true)
-    if neck and neck:IsA("Motor6D") then
-        return neck
-    end
-    return nil
-end
-
-local function setHeadDown(enabled)
-    headDownEnabled = enabled == true
-    S.AntiAim_HeadDown = headDownEnabled
-
-    if not headDownEnabled then
-        if activeNeck and activeNeck.Parent and originalNeckTransform then
-            activeNeck.Transform = originalNeckTransform
-        end
-        activeNeck = nil
-        originalNeckTransform = nil
-    else
-        activeNeck = findLocalNeck()
-        originalNeckTransform = activeNeck and activeNeck.Transform or nil
-    end
-end
-
-RunService.RenderStepped:Connect(function()
-    if not headDownEnabled then return end
-
-    local neck = findLocalNeck()
-    if neck ~= activeNeck then
-        if activeNeck and activeNeck.Parent and originalNeckTransform then
-            activeNeck.Transform = originalNeckTransform
-        end
-        activeNeck = neck
-        originalNeckTransform = neck and neck.Transform or nil
-    end
-
-    if activeNeck and originalNeckTransform then
-        activeNeck.Transform = originalNeckTransform * CFrame.Angles(HEAD_DOWN_ANGLE, 0, 0)
-    end
-end)
-
-LocalPlayer.CharacterAdded:Connect(function()
-    activeNeck = nil
-    originalNeckTransform = nil
-end)
-
-
-local ESP_CONFIG = {
-    TOP_OFFSET = Vector3.new(0, 3, 0),
-    BOTTOM_OFFSET = Vector3.new(0, 3.5, 0),
-    DISTANCE_DIVISOR = 3.5,
-    MIN_HEIGHT = 6,
-    MIN_WIDTH = 4,
-}
-local MIN_BULLET_SPEED = 1
-
-local ESP_Cache = {}
-local Visibility_Cache = {}
-local Tracked_NPCs = {}
-
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Exclude
-
-local function refreshRayFilter()
-    local filter = {}
-    if LocalPlayer.Character then table.insert(filter, LocalPlayer.Character) end
-    if workspace.CurrentCamera then table.insert(filter, workspace.CurrentCamera) end
-    rayParams.FilterDescendantsInstances = filter
-end
-
-local DrawingAPI = Drawing
-local drawingAvailable = DrawingAPI ~= nil
-local FOVCircle
-if drawingAvailable then
-    local ok, circle = pcall(function()
-        local obj = DrawingAPI.new("Circle")
-        obj.Thickness = 1
-        obj.Color = Color3.fromRGB(255, 255, 255)
-        obj.Transparency = 1
-        obj.Filled = false
-        obj.Visible = false
-        return obj
-    end)
-    if ok then FOVCircle = circle else drawingAvailable = false end
-end
-
-local function removeDrawing(obj)
-    if obj then pcall(function() obj:Remove() end) end
-end
-
-local function ClearEntityESP(id)
-    local cached = ESP_Cache[id]
-    if cached then
-        removeDrawing(cached.Box)
-        removeDrawing(cached.Text)
-        removeDrawing(cached.Tracer)
-        ESP_Cache[id] = nil
-    end
-    Visibility_Cache[id] = nil
-end
-
-local function HideESP(id)
-    local cached = ESP_Cache[id]
-    if not cached then return end
-    cached.Box.Visible = false
-    cached.Text.Visible = false
-    cached.Tracer.Visible = false
-end
-
-Players.PlayerRemoving:Connect(function(player)
-    ClearEntityESP(tostring(player.UserId))
-end)
-
-local function IsNPC(model)
-    if not model or not model:IsA("Model") then return false end
-    local hum = model:FindFirstChildOfClass("Humanoid")
-    return hum ~= nil
-        and hum.Health > 0
-        and model:FindFirstChild("HumanoidRootPart") ~= nil
-        and Players:GetPlayerFromCharacter(model) == nil
-end
-
-local function CheckAndAddNPC(obj)
-    if IsNPC(obj) then Tracked_NPCs[obj] = true end
-end
-
-local function RemoveNPC(obj)
-    if Tracked_NPCs[obj] then
-        Tracked_NPCs[obj] = nil
-        ClearEntityESP(obj)
-    end
-end
-
-task.spawn(function()
-    local count = 0
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        if obj:IsA("Model") then CheckAndAddNPC(obj) end
-        count += 1
-        if count % 500 == 0 then task.wait() end
-    end
-end)
-
-workspace.DescendantAdded:Connect(function(obj)
-    if obj:IsA("Model") then
-        task.delay(0.5, function()
-            if obj.Parent then CheckAndAddNPC(obj) end
-        end)
-    end
-end)
-workspace.DescendantRemoving:Connect(RemoveNPC)
-
-local function GetVisibility(targetId, character)
-    local now = tick()
-    local cached = Visibility_Cache[targetId]
-    if cached and (now - cached.lastUpdate) < 0.1 then
-        return cached.isVisible
-    end
-
-    local cam = workspace.CurrentCamera
-    if not cam then return false end
-
-    local partsToCheck = {
-        character:FindFirstChild("Head"),
-        character:FindFirstChild("HumanoidRootPart"),
-        character:FindFirstChild("Right Arm") or character:FindFirstChild("RightUpperArm"),
-        character:FindFirstChild("Left Arm") or character:FindFirstChild("LeftUpperArm"),
-        character:FindFirstChild("Right Leg") or character:FindFirstChild("RightUpperLeg"),
-        character:FindFirstChild("Left Leg") or character:FindFirstChild("LeftUpperLeg"),
-    }
-
-    local origin = cam.CFrame.Position
-    local visible = false
-    for _, part in ipairs(partsToCheck) do
-        if part and part:IsA("BasePart") then
-            local result = workspace:Raycast(origin, part.Position - origin, rayParams)
-            if result and result.Instance:IsDescendantOf(character) then
-                visible = true
-                break
-            end
-        end
-    end
-
-    Visibility_Cache[targetId] = {isVisible = visible, lastUpdate = now}
-    return visible
-end
-
-local function DrawESP(id, character, root, displayName, team, isNPC)
-    local showBox = isNPC and S.NPC_ESP_Enabled or (not isNPC and S.ESP_Enabled)
-    local showTracer = isNPC and S.NPC_Tracers_Enabled or (not isNPC and S.Tracers_Enabled)
-    local maxDistance = isNPC and S.NPC_ESP_MaxDistance or S.ESP_MaxDistance
-    if not showBox and not showTracer then return end
-
-    local cam = workspace.CurrentCamera
-    if not cam or not drawingAvailable then return end
-
-    local distance = (cam.CFrame.Position - root.Position).Magnitude
-    if distance > maxDistance or distance == 0 then return end
-
-    local rootScreen, onScreen = cam:WorldToViewportPoint(root.Position)
-    if not onScreen then return end
-
-    if not ESP_Cache[id] then
-        local ok, cache = pcall(function()
-            return {
-                Box = DrawingAPI.new("Square"),
-                Text = DrawingAPI.new("Text"),
-                Tracer = DrawingAPI.new("Line"),
-            }
-        end)
-        if not ok then
-            drawingAvailable = false
-            return
-        end
-        ESP_Cache[id] = cache
-        cache.Box.Thickness = 1.5
-        cache.Box.Filled = false
-        cache.Text.Size = 14
-        cache.Text.Center = true
-        cache.Text.Outline = true
-        cache.Tracer.Thickness = 1.5
-    end
-
-    local cache = ESP_Cache[id]
-    local top = cam:WorldToViewportPoint(root.Position + ESP_CONFIG.TOP_OFFSET)
-    local bottom = cam:WorldToViewportPoint(root.Position - ESP_CONFIG.BOTTOM_OFFSET)
-    local height = math.abs(bottom.Y - top.Y)
-    local width = height / 2
-    if height < ESP_CONFIG.MIN_HEIGHT then
-        height = ESP_CONFIG.MIN_HEIGHT
-        width = ESP_CONFIG.MIN_WIDTH
-    end
-
-    local visible = GetVisibility(id, character)
-    local color
-    if isNPC then
-        color = visible and Color3.fromRGB(0, 200, 255) or Color3.fromRGB(200, 0, 255)
-    else
-        color = Color3.new(1, 0, 0)
-        if team == LocalPlayer.Team and team ~= nil then
-            color = Color3.new(0, 0.5, 1)
-        elseif visible then
-            color = Color3.new(0, 1, 0)
-        end
-    end
-
-    if showBox then
-        cache.Box.Size = Vector2.new(width, height)
-        cache.Box.Position = Vector2.new(rootScreen.X - width / 2, top.Y)
-        cache.Box.Color = color
-        cache.Box.Visible = true
-
-        local prefix = isNPC and "[NPC] " or ""
-        cache.Text.Text = string.format("%s%s [%dm]", prefix, displayName,
-            math.floor(distance / ESP_CONFIG.DISTANCE_DIVISOR))
-        cache.Text.Position = Vector2.new(rootScreen.X, top.Y - 18)
-        cache.Text.Color = color
-        cache.Text.Visible = true
-    else
-        cache.Box.Visible = false
-        cache.Text.Visible = false
-    end
-
-    if showTracer then
-        cache.Tracer.From = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y)
-        cache.Tracer.To = Vector2.new(rootScreen.X, bottom.Y)
-        cache.Tracer.Color = color
-        cache.Tracer.Visible = true
-    else
-        cache.Tracer.Visible = false
-    end
-end
-
-local function GetClosestTarget()
-    if not S.Aimbot_Enabled then return nil end
-    local cam = workspace.CurrentCamera
-    if not cam then return nil end
-
-    local targetPart = nil
-    local shortest = S.Aim_FOV
-    local mousePos = UserInputService:GetMouseLocation()
-
-    local function checkTarget(id, character)
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if not humanoid or humanoid.Health <= 0 then return end
-        local part = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
-        if not part then return end
-
-        local screenPos, onScreen = cam:WorldToViewportPoint(part.Position)
-        if not onScreen then return end
-
-        local distanceToMouse = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
-        if distanceToMouse >= shortest then return end
-        if S.Aimbot_WallCheck and not GetVisibility(id, character) then return end
-
-        targetPart = part
-        shortest = distanceToMouse
-    end
-
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer and player.Character then
-            if player.Team == nil or player.Team ~= LocalPlayer.Team then
-                checkTarget(tostring(player.UserId), player.Character)
-            end
-        end
-    end
-
-    if S.Aimbot_Target_NPCs then
-        for npc in pairs(Tracked_NPCs) do
-            if npc.Parent then checkTarget(npc, npc) end
-        end
-    end
-    return targetPart
-end
-
--- Main feature loop: player/NPC ESP, FOV, lighting and right-click aim assist.
-RunService.RenderStepped:Connect(function()
-    local camera = workspace.CurrentCamera
-    refreshRayFilter()
-
-    local mousePos = UserInputService:GetMouseLocation()
-    if FOVCircle then
-        FOVCircle.Visible = S.Show_FOV
-        if S.Show_FOV then
-            FOVCircle.Position = mousePos
-            FOVCircle.Radius = S.Aim_FOV
-        end
-    end
-
-    if S.Fullbright_Enabled then
-        Lighting.Ambient = Color3.fromRGB(255, 255, 255)
-        Lighting.Brightness = 2
-    else
-        Lighting.Ambient = OriginalAmbient
-        Lighting.Brightness = OriginalBrightness
-    end
-
-    for id in pairs(ESP_Cache) do HideESP(id) end
-
-    if camera then
-        for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer and player.Character then
-                local root = player.Character:FindFirstChild("HumanoidRootPart")
-                if root then
-                    DrawESP(tostring(player.UserId), player.Character, root,
-                        player.Name, player.Team, false)
-                end
-            end
-        end
-
-        for npc in pairs(Tracked_NPCs) do
-            if npc.Parent then
-                local humanoid = npc:FindFirstChildOfClass("Humanoid")
-                local root = npc:FindFirstChild("HumanoidRootPart")
-                if humanoid and humanoid.Health > 0 and root then
-                    DrawESP(npc, npc, root, npc.Name, nil, true)
-                else
-                    HideESP(npc)
-                end
-            end
-        end
-    end
-
-    if S.Aimbot_Enabled
-        and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
-        and type(mousemoverel) == "function"
-        and camera then
-
-        local aimTarget = GetClosestTarget()
-        if aimTarget then
-            local aimPosition = aimTarget.Position
-            if S.Prediction_Enabled then
-                local distance = (aimPosition - camera.CFrame.Position).Magnitude
-                local speed = math.max(S.Bullet_Speed, MIN_BULLET_SPEED)
-                aimPosition += aimTarget.AssemblyLinearVelocity * (distance / speed)
-            end
-
-            local screenPos, onScreen = camera:WorldToViewportPoint(aimPosition)
-            if onScreen then
-                local moveX = (screenPos.X - mousePos.X) * S.Aim_Smoothing
-                local moveY = (screenPos.Y - mousePos.Y) * S.Aim_Smoothing
-                mousemoverel(moveX, moveY)
-            end
-        end
-    end
-end)
-
--- Supplied Roblox offsets (reference constants; not used by the ESP).
+-- Оффсеты из offests.txt
+-- Источник указывает Roblox Version: version-2c6fd5e09aaf4cfa
+-- Значения справочные: обычный Roblox Luau не читает память процесса по этим адресам.
 local Offsets = {
     AbsolutePosition = 0xf4,
     AbsoluteRotation = 0xd0,
@@ -1141,401 +393,1275 @@ local Offsets = {
     ZIndex = 0x33c,
 }
 
+_G.LARP_Offsets = Offsets
+_G.LARP_OffsetsCount = 379
 
--- =========================================================
--- Nebula UI (Monolith)
--- =========================================================
-local combatTab = window:Tab({name = "Combat"})
-local visualsTab = window:Tab({name = "Visuals"})
-local antiAimTab = window:Tab({name = "Anti Aim"})
+-- Очистка старого UI при перезапуске
+local existingCore = CoreGui:FindFirstChild("NursultanRedesignUI")
+if existingCore then
+	existingCore:Destroy()
+end
+local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+if playerGui and playerGui:FindFirstChild("NursultanRedesignUI") then
+	playerGui.NursultanRedesignUI:Destroy()
+end
 
-local combatLeft = combatTab:Section({name = "Aimbot", side = "left"})
-combatLeft:Toggle({Name = "Aimbot (Hold Right Click)", Callback = function(v)
-    S.Aimbot_Enabled = v == true
-end})
-combatLeft:Toggle({Name = "Aimbot Wall Check", Callback = function(v)
-    S.Aimbot_WallCheck = v == true
-end})
-combatLeft:Toggle({Name = "Target NPCs", Callback = function(v)
-    S.Aimbot_Target_NPCs = v == true
-end})
-combatLeft:Toggle({Name = "Prediction", Callback = function(v)
-    S.Prediction_Enabled = v == true
-end})
-combatLeft:Toggle({Name = "Show FOV Circle", Callback = function(v)
-    S.Show_FOV = v == true
-end})
-combatLeft:Slider({Name = "FOV Radius", Min = 50, Max = 800, Default = 150, Callback = function(v)
-    S.Aim_FOV = v
-end})
-combatLeft:Slider({Name = "Smoothing", Min = 0.1, Max = 1, Default = 0.25, Callback = function(v)
-    S.Aim_Smoothing = v
-end})
-combatLeft:Slider({Name = "Bullet Speed", Min = 100, Max = 5000, Default = 1500, Callback = function(v)
-    S.Bullet_Speed = math.max(v, MIN_BULLET_SPEED)
-end})
-
-local antiAimSection = antiAimTab:Section({name = "Head Orientation", side = "left"})
-antiAimSection:Toggle({Name = "Anti Aim - Head Down (Local Visual)", Callback = function(v)
-    setHeadDown(v)
-end})
-local visualsLeft = visualsTab:Section({name = "Player ESP", side = "left"})
-visualsLeft:Toggle({Name = "Player ESP Boxes + Names", Callback = function(v)
-    S.ESP_Enabled = v == true
-end})
-visualsLeft:Toggle({Name = "Player Tracers", Callback = function(v)
-    S.Tracers_Enabled = v == true
-end})
-visualsLeft:Slider({Name = "Player ESP Max Distance", Min = 100, Max = 5000, Default = 5000, Callback = function(v)
-    S.ESP_MaxDistance = v
-end})
-
-local visualsRight = visualsTab:Section({name = "NPC ESP + Lighting", side = "right"})
-visualsRight:Toggle({Name = "NPC ESP Boxes + Names", Callback = function(v)
-    S.NPC_ESP_Enabled = v == true
-end})
-visualsRight:Toggle({Name = "NPC Tracers", Callback = function(v)
-    S.NPC_Tracers_Enabled = v == true
-end})
-visualsRight:Slider({Name = "NPC ESP Max Distance", Min = 50, Max = 5000, Default = 1500, Callback = function(v)
-    S.NPC_ESP_MaxDistance = v
-end})
-visualsRight:Toggle({Name = "Fullbright", Callback = function(v)
-    S.Fullbright_Enabled = v == true
-end})
-visualsRight:Toggle({Name = "Target Marker ESP", Callback = function(v)
-    targetesp.Enabled = v == true
-    if not targetesp.Enabled then setTarget(nil) end
-end})
-visualsRight:Button({Name = "Reset Target Marker Color", Callback = function()
-    targetesp.Color = Color3.fromRGB(255, 255, 255)
-end})
-
-
--- =========================================================
--- LARP menu: standalone controls, configurable feature binds,
--- and an always-visible keybind list. Open/close with RightShift.
--- =========================================================
-local LARP_BIND_ORDER = {
-    "Aimbot", "Player ESP", "Player Tracers",
-    "NPC ESP", "NPC Tracers", "Fullbright", "Target Marker", "Head Down",
+-- Цветовые темы для Theme Switcher
+local Presets = {
+	Violet = {
+		Primary = Color3.fromRGB(130, 92, 255),
+		Secondary = Color3.fromRGB(56, 205, 255),
+		Surface = Color3.fromRGB(13, 14, 19),
+		Card = Color3.fromRGB(20, 21, 29),
+		CardActive = Color3.fromRGB(33, 28, 54),
+		SubCard = Color3.fromRGB(16, 17, 23),
+		Border = Color3.fromRGB(42, 44, 60),
+		Text = Color3.fromRGB(245, 246, 252),
+		Muted = Color3.fromRGB(145, 150, 170),
+	},
+	Cyber = {
+		Primary = Color3.fromRGB(0, 215, 255),
+		Secondary = Color3.fromRGB(0, 255, 165),
+		Surface = Color3.fromRGB(11, 16, 22),
+		Card = Color3.fromRGB(17, 25, 34),
+		CardActive = Color3.fromRGB(18, 46, 52),
+		SubCard = Color3.fromRGB(14, 20, 28),
+		Border = Color3.fromRGB(32, 52, 68),
+		Text = Color3.fromRGB(240, 250, 255),
+		Muted = Color3.fromRGB(135, 160, 175),
+	},
+	Crimson = {
+		Primary = Color3.fromRGB(255, 68, 102),
+		Secondary = Color3.fromRGB(255, 155, 70),
+		Surface = Color3.fromRGB(18, 12, 15),
+		Card = Color3.fromRGB(28, 19, 24),
+		CardActive = Color3.fromRGB(52, 24, 34),
+		SubCard = Color3.fromRGB(22, 15, 19),
+		Border = Color3.fromRGB(64, 36, 46),
+		Text = Color3.fromRGB(255, 245, 248),
+		Muted = Color3.fromRGB(170, 140, 150),
+	},
 }
 
-local LARP_FEATURES = {
-    ["Aimbot"] = function() S.Aimbot_Enabled = not S.Aimbot_Enabled end,
-    ["Player ESP"] = function() S.ESP_Enabled = not S.ESP_Enabled end,
-    ["Player Tracers"] = function() S.Tracers_Enabled = not S.Tracers_Enabled end,
-    ["NPC ESP"] = function() S.NPC_ESP_Enabled = not S.NPC_ESP_Enabled end,
-    ["NPC Tracers"] = function() S.NPC_Tracers_Enabled = not S.NPC_Tracers_Enabled end,
-    ["Fullbright"] = function() S.Fullbright_Enabled = not S.Fullbright_Enabled end,
-    ["Target Marker"] = function()
-        targetesp.Enabled = not targetesp.Enabled
-        if not targetesp.Enabled then setTarget(nil) end
-    end,
-    ["Head Down"] = function()
-        setHeadDown(not headDownEnabled)
-    end,
+local Theme = {
+	ToggleKey = Enum.KeyCode.RightShift,
+	Primary = Presets.Violet.Primary,
+	Secondary = Presets.Violet.Secondary,
+	Surface = Presets.Violet.Surface,
+	Card = Presets.Violet.Card,
+	CardActive = Presets.Violet.CardActive,
+	SubCard = Presets.Violet.SubCard,
+	Border = Presets.Violet.Border,
+	Text = Presets.Violet.Text,
+	Muted = Presets.Violet.Muted,
 }
 
-local LARP_STATE_GETTERS = {
-    ["Aimbot"] = function() return S.Aimbot_Enabled end,
-    ["Player ESP"] = function() return S.ESP_Enabled end,
-    ["Player Tracers"] = function() return S.Tracers_Enabled end,
-    ["NPC ESP"] = function() return S.NPC_ESP_Enabled end,
-    ["NPC Tracers"] = function() return S.NPC_Tracers_Enabled end,
-    ["Fullbright"] = function() return S.Fullbright_Enabled end,
-    ["Target Marker"] = function() return targetesp.Enabled end,
-    ["Head Down"] = function() return headDownEnabled end,
+local State = {
+	SpeedEnabled = false,
+	WalkSpeed = 32,
+	DefaultWalkSpeed = 16,
+
+	HighJumpEnabled = false,
+	JumpPower = 85,
+	DefaultJumpPower = 50,
+
+	CustomFovEnabled = false,
+	CustomFOV = 90,
+	DefaultFOV = 70,
+
+	FullbrightEnabled = false,
+	ArrayListEnabled = true,
+	CurrentTheme = "Violet",
+
+	AimLockEnabled = false,
+	AimShowFOV = true,
+	AimFOVRadius = 140,
+	AimTargetPart = "Head", -- "Head", "HumanoidRootPart", "UpperTorso"
+	AimWallCheck = true,
+	AimSmoothness = 0.2,
+	AimMode = "Smooth",
+	ESPEnabled = false,
+	ESPBoxes = true,
+	ESPNames = true,
+	ESPHealth = true,
+	CrosshairEnabled = false,
+	CrosshairSize = 8,
+	AntiAimEnabled = false,
+	AntiAimMode = "Down",
+	AntiAimPitch = 75,
+	GuiScale = 1,
+	WatermarkName = LocalPlayer.Name,
 }
 
-local LARP_BINDS = {
-    ["Aimbot"] = Enum.KeyCode.Unknown,
-    ["Player ESP"] = Enum.KeyCode.Unknown,
-    ["Player Tracers"] = Enum.KeyCode.Unknown,
-    ["NPC ESP"] = Enum.KeyCode.Unknown,
-    ["NPC Tracers"] = Enum.KeyCode.Unknown,
-    ["Fullbright"] = Enum.KeyCode.Unknown,
-    ["Target Marker"] = Enum.KeyCode.Unknown,
-    ["Head Down"] = Enum.KeyCode.Unknown,
+local savedLighting = {
+	Brightness = Lighting.Brightness,
+	GlobalShadows = Lighting.GlobalShadows,
+	Ambient = Lighting.Ambient,
 }
 
-local larpGui = Instance.new("ScreenGui")
-larpGui.Name = "LARP_Menu"
-larpGui.ResetOnSpawn = false
-larpGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-pcall(function()
-    if gethui then
-        larpGui.Parent = gethui()
-    else
-        larpGui.Parent = game:GetService("CoreGui")
-    end
+local function getHumanoid()
+	local char = LocalPlayer.Character
+	return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "NursultanRedesignUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local parentOk = pcall(function()
+	ScreenGui.Parent = (gethui and gethui()) or CoreGui
 end)
-if not larpGui.Parent then
-    larpGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+if not parentOk then
+	ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 end
 
-local function larpCorner(object, radius)
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, radius or 8)
-    corner.Parent = object
+-- Коллекция динамических элементов для смены темы
+local ThemeHooks = {}
+local function RegisterThemeHook(fn)
+	table.insert(ThemeHooks, fn)
+	fn(Theme)
 end
 
-local function larpStroke(object, color, thickness)
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = color or Color3.fromRGB(75, 75, 95)
-    stroke.Thickness = thickness or 1
-    stroke.Parent = object
-end
+-- Ватермарка NURSULTAN в правом верхнем углу
+local Watermark = Instance.new("Frame")
+Watermark.Name = "NursultanWatermark"
+Watermark.AnchorPoint = Vector2.new(1, 0)
+Watermark.Position = UDim2.new(1, -18, 0, 16)
+Watermark.Size = UDim2.new(0, 268, 0, 32)
+Watermark.BorderSizePixel = 0
+Watermark.Parent = ScreenGui
 
-local larpMain = Instance.new("Frame")
-larpMain.Name = "Main"
-larpMain.Size = UDim2.fromOffset(510, 390)
-larpMain.Position = UDim2.new(0.5, -255, 0.5, -195)
-larpMain.BackgroundColor3 = Color3.fromRGB(5, 5, 5)
-larpMain.BorderSizePixel = 0
-larpMain.Visible = false
-larpMain.Parent = larpGui
-larpCorner(larpMain, 12)
-larpStroke(larpMain, Color3.fromRGB(65, 65, 65), 1.5)
+local WmCorner = Instance.new("UICorner")
+WmCorner.CornerRadius = UDim.new(0, 8)
+WmCorner.Parent = Watermark
 
-local larpHeader = Instance.new("TextLabel")
-larpHeader.Size = UDim2.new(1, -24, 0, 42)
-larpHeader.Position = UDim2.fromOffset(14, 5)
-larpHeader.BackgroundTransparency = 1
-larpHeader.Text = "LARP  |  BLACK CONTROL PANEL"
-larpHeader.TextColor3 = Color3.fromRGB(235, 235, 235)
-larpHeader.Font = Enum.Font.GothamBold
-larpHeader.TextSize = 17
-larpHeader.TextXAlignment = Enum.TextXAlignment.Left
-larpHeader.Parent = larpMain
+local WmStroke = Instance.new("UIStroke")
+WmStroke.Thickness = 1.25
+WmStroke.Transparency = 0.2
+WmStroke.Parent = Watermark
 
-local larpHint = Instance.new("TextLabel")
-larpHint.Size = UDim2.new(1, -28, 0, 22)
-larpHint.Position = UDim2.fromOffset(14, 42)
-larpHint.BackgroundTransparency = 1
-larpHint.Text = "RightShift — open / close    •    Click BIND to assign a key"
-larpHint.TextColor3 = Color3.fromRGB(150, 150, 150)
-larpHint.Font = Enum.Font.Gotham
-larpHint.TextSize = 10
-larpHint.TextXAlignment = Enum.TextXAlignment.Left
-larpHint.Parent = larpMain
+local WmTopBar = Instance.new("Frame")
+WmTopBar.Size = UDim2.new(1, -12, 0, 2)
+WmTopBar.Position = UDim2.new(0, 6, 1, -3)
+WmTopBar.BorderSizePixel = 0
+WmTopBar.BackgroundColor3 = Color3.new(1, 1, 1)
+WmTopBar.Parent = Watermark
 
-local larpRows = Instance.new("Frame")
-larpRows.Position = UDim2.fromOffset(14, 74)
-larpRows.Size = UDim2.new(1, -28, 1, -88)
-larpRows.BackgroundTransparency = 1
-larpRows.Parent = larpMain
+local WmBarCorner = Instance.new("UICorner")
+WmBarCorner.CornerRadius = UDim.new(1, 0)
+WmBarCorner.Parent = WmTopBar
 
-local larpLayout = Instance.new("UIListLayout")
-larpLayout.Padding = UDim.new(0, 6)
-larpLayout.SortOrder = Enum.SortOrder.LayoutOrder
-larpLayout.Parent = larpRows
+local WmGrad = Instance.new("UIGradient")
+WmGrad.Parent = WmTopBar
 
-local bindLabels = {}
-local statusLabels = {}
+local WmBrand = Instance.new("TextLabel")
+WmBrand.Size = UDim2.new(0, 92, 1, -2)
+WmBrand.Position = UDim2.new(0, 10, 0, 0)
+WmBrand.BackgroundTransparency = 1
+WmBrand.Font = Enum.Font.GothamBlack
+WmBrand.Text = "NURSULTAN"
+WmBrand.TextColor3 = Color3.new(1, 1, 1)
+WmBrand.TextSize = 12
+WmBrand.TextXAlignment = Enum.TextXAlignment.Left
+WmBrand.Parent = Watermark
 
-local function keyName(keyCode)
-    if not keyCode or keyCode == Enum.KeyCode.Unknown then
-        return "NONE"
-    end
-    return keyCode.Name
-end
+local WmBrandGrad = Instance.new("UIGradient")
+WmBrandGrad.Parent = WmBrand
 
-local function refreshLarpRows()
-    for feature, label in pairs(bindLabels) do
-        label.Text = keyName(LARP_BINDS[feature])
-    end
-    for feature, label in pairs(statusLabels) do
-        label.Text = LARP_STATE_GETTERS[feature]() and "ON" or "OFF"
-        label.TextColor3 = LARP_STATE_GETTERS[feature]()
-            and Color3.fromRGB(115, 230, 160)
-            or Color3.fromRGB(225, 125, 135)
-    end
-end
+local WmMeta = Instance.new("TextLabel")
+WmMeta.Size = UDim2.new(1, -108, 1, -2)
+WmMeta.Position = UDim2.new(0, 100, 0, 0)
+WmMeta.BackgroundTransparency = 1
+WmMeta.Font = Enum.Font.GothamMedium
+WmMeta.Text = State.WatermarkName .. "  •  60 FPS"
+WmMeta.TextSize = 11
+WmMeta.TextXAlignment = Enum.TextXAlignment.Right
+WmMeta.Parent = Watermark
 
-local waitingForBind = nil
-
-for index, feature in ipairs(LARP_BIND_ORDER) do
-    local row = Instance.new("Frame")
-    row.Name = feature:gsub("%s+", "") .. "Row"
-    row.Size = UDim2.new(1, 0, 0, 35)
-    row.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-    row.BorderSizePixel = 0
-    row.LayoutOrder = index
-    row.Parent = larpRows
-    larpCorner(row, 7)
-
-    local nameLabel = Instance.new("TextLabel")
-    nameLabel.Position = UDim2.fromOffset(10, 0)
-    nameLabel.Size = UDim2.new(1, -190, 1, 0)
-    nameLabel.BackgroundTransparency = 1
-    nameLabel.Text = feature
-    nameLabel.TextColor3 = Color3.fromRGB(230, 230, 240)
-    nameLabel.Font = Enum.Font.Gotham
-    nameLabel.TextSize = 12
-    nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-    nameLabel.Parent = row
-
-    local status = Instance.new("TextLabel")
-    status.Position = UDim2.new(1, -174, 0, 0)
-    status.Size = UDim2.fromOffset(48, 35)
-    status.BackgroundTransparency = 1
-    status.Font = Enum.Font.GothamBold
-    status.TextSize = 10
-    status.Parent = row
-    statusLabels[feature] = status
-
-    local bindButton = Instance.new("TextButton")
-    bindButton.Position = UDim2.new(1, -116, 0, 4)
-    bindButton.Size = UDim2.fromOffset(106, 27)
-    bindButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
-    bindButton.BorderSizePixel = 0
-    bindButton.Text = "NONE"
-    bindButton.TextColor3 = Color3.fromRGB(240, 240, 240)
-    bindButton.Font = Enum.Font.GothamBold
-    bindButton.TextSize = 10
-    bindButton.Parent = row
-    larpCorner(bindButton, 6)
-    bindLabels[feature] = bindButton
-
-    bindButton.MouseButton1Click:Connect(function()
-        waitingForBind = feature
-        bindButton.Text = "PRESS KEY..."
-    end)
-end
-
--- Draggable LARP window.
-do
-    local dragging = false
-    local dragStart, startPosition
-    larpHeader.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 then
-            dragging = true
-            dragStart = input.Position
-            startPosition = larpMain.Position
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-            local delta = input.Position - dragStart
-            larpMain.Position = UDim2.new(
-                startPosition.X.Scale, startPosition.X.Offset + delta.X,
-                startPosition.Y.Scale, startPosition.Y.Offset + delta.Y
-            )
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 then
-            dragging = false
-        end
-    end)
-end
-
--- Compact keybind list remains visible while the main menu is closed.
-local keyList = Instance.new("Frame")
-keyList.Name = "KeybindList"
-keyList.Size = UDim2.fromOffset(190, 30)
-keyList.Position = UDim2.new(1, -205, 0, 120)
-keyList.BackgroundColor3 = Color3.fromRGB(5, 5, 5)
-keyList.BorderSizePixel = 0
-keyList.Parent = larpGui
-larpCorner(keyList, 8)
-larpStroke(keyList, Color3.fromRGB(65, 65, 65), 1)
-
-local keyListTitle = Instance.new("TextLabel")
-keyListTitle.Size = UDim2.new(1, -16, 0, 28)
-keyListTitle.Position = UDim2.fromOffset(8, 1)
-keyListTitle.BackgroundTransparency = 1
-keyListTitle.Text = "LARP  |  KEYBINDS"
-keyListTitle.TextColor3 = Color3.fromRGB(235, 235, 235)
-keyListTitle.Font = Enum.Font.GothamBold
-keyListTitle.TextSize = 11
-keyListTitle.TextXAlignment = Enum.TextXAlignment.Left
-keyListTitle.Parent = keyList
-
-local keyListBody = Instance.new("Frame")
-keyListBody.Position = UDim2.fromOffset(8, 30)
-keyListBody.Size = UDim2.new(1, -16, 1, -36)
-keyListBody.BackgroundTransparency = 1
-keyListBody.Parent = keyList
-
-local keyListLayout = Instance.new("UIListLayout")
-keyListLayout.Padding = UDim.new(0, 3)
-keyListLayout.Parent = keyListBody
-
-local keyListEntries = {}
-for _, feature in ipairs(LARP_BIND_ORDER) do
-    local entry = Instance.new("TextLabel")
-    entry.Size = UDim2.new(1, 0, 0, 17)
-    entry.BackgroundTransparency = 1
-    entry.TextColor3 = Color3.fromRGB(205, 205, 220)
-    entry.Font = Enum.Font.Gotham
-    entry.TextSize = 10
-    entry.TextXAlignment = Enum.TextXAlignment.Left
-    entry.Visible = false
-    entry.Parent = keyListBody
-    keyListEntries[feature] = entry
-end
-
-local function refreshKeyList()
-    local visibleCount = 0
-    for _, feature in ipairs(LARP_BIND_ORDER) do
-        local bind = LARP_BINDS[feature]
-        local active = bind ~= Enum.KeyCode.Unknown
-        local entry = keyListEntries[feature]
-        entry.Visible = active
-        if active then
-            visibleCount += 1
-            entry.Text = keyName(bind) .. "  —  " .. feature
-        end
-    end
-    keyList.Size = UDim2.fromOffset(190, 34 + visibleCount * 20)
-end
-
-refreshLarpRows()
-refreshKeyList()
-
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-
-    if waitingForBind then
-        if input.KeyCode == Enum.KeyCode.Escape then
-            waitingForBind = nil
-            refreshLarpRows()
-            return
-        end
-        if input.KeyCode ~= Enum.KeyCode.RightShift then
-            LARP_BINDS[waitingForBind] = input.KeyCode
-        end
-        waitingForBind = nil
-        refreshLarpRows()
-        refreshKeyList()
-        return
-    end
-
-    if input.KeyCode == Enum.KeyCode.RightShift then
-        larpMain.Visible = not larpMain.Visible
-        return
-    end
-
-    if gameProcessed then return end
-    for _, feature in ipairs(LARP_BIND_ORDER) do
-        if LARP_BINDS[feature] ~= Enum.KeyCode.Unknown
-            and input.KeyCode == LARP_BINDS[feature] then
-            LARP_FEATURES[feature]()
-            refreshLarpRows()
-        end
-    end
+RegisterThemeHook(function(t)
+	Watermark.BackgroundColor3 = t.Surface
+	WmStroke.Color = t.Primary
+	WmMeta.TextColor3 = t.Muted
+	WmGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, t.Primary),
+		ColorSequenceKeypoint.new(1, t.Secondary),
+	})
+	WmBrandGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, t.Secondary),
+		ColorSequenceKeypoint.new(1, t.Primary),
+	})
 end)
 
--- Keep the keybind list and menu state labels synchronized with UI toggles.
-task.spawn(function()
-    while larpGui.Parent do
-        refreshLarpRows()
-        task.wait(0.25)
-    end
+-- ArrayList в левом верхнем углу (список активных модулей)
+local ArrayListFrame = Instance.new("Frame")
+ArrayListFrame.Name = "ArrayList"
+ArrayListFrame.Position = UDim2.new(0, 18, 0, 18)
+ArrayListFrame.Size = UDim2.new(0, 180, 0, 0)
+ArrayListFrame.AutomaticSize = Enum.AutomaticSize.Y
+ArrayListFrame.BackgroundTransparency = 1
+ArrayListFrame.Visible = State.ArrayListEnabled
+ArrayListFrame.Parent = ScreenGui
+
+local ArrayLayout = Instance.new("UIListLayout")
+ArrayLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ArrayLayout.Padding = UDim.new(0, 3)
+ArrayLayout.Parent = ArrayListFrame
+
+local ActiveModules = {}
+local RefreshArrayList
+
+local function SetModuleActive(name: string, active: boolean)
+	ActiveModules[name] = active or nil
+	if RefreshArrayList then
+		RefreshArrayList()
+	end
+end
+
+RefreshArrayList = function()
+	for _, child in ipairs(ArrayListFrame:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+
+	local list = {}
+	for modName, isOn in pairs(ActiveModules) do
+		if isOn then
+			table.insert(list, modName)
+		end
+	end
+
+	table.sort(list, function(a, b)
+		if #a == #b then
+			return a < b
+		end
+		return #a > #b
+	end)
+
+	for idx, modName in ipairs(list) do
+		local width = math.max(76, (#modName * 8) + 22)
+		local row = Instance.new("Frame")
+		row.Name = modName
+		row.Size = UDim2.new(0, width, 0, 22)
+		row.BackgroundColor3 = Theme.Surface
+		row.BorderSizePixel = 0
+		row.LayoutOrder = idx
+		row.Parent = ArrayListFrame
+
+		local rowCorner = Instance.new("UICorner")
+		rowCorner.CornerRadius = UDim.new(0, 5)
+		rowCorner.Parent = row
+
+		local sideBar = Instance.new("Frame")
+		sideBar.Size = UDim2.new(0, 3, 1, -6)
+		sideBar.Position = UDim2.new(0, 3, 0, 3)
+		sideBar.BackgroundColor3 = Theme.Primary
+		sideBar.BorderSizePixel = 0
+		sideBar.Parent = row
+
+		local sideCorner = Instance.new("UICorner")
+		sideCorner.CornerRadius = UDim.new(1, 0)
+		sideBar.Parent = row
+		sideCorner.Parent = sideBar
+
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, -14, 1, 0)
+		label.Position = UDim2.new(0, 10, 0, 0)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.GothamBold
+		label.Text = modName
+		label.TextColor3 = Theme.Text
+		label.TextSize = 11
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Parent = row
+	end
+end
+
+-- Визуальный круг FOV по центру экрана
+local FovCircle = Instance.new("Frame")
+FovCircle.Name = "AimFOVCircle"
+FovCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+FovCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+FovCircle.Size = UDim2.fromOffset(State.AimFOVRadius * 2, State.AimFOVRadius * 2)
+FovCircle.BackgroundTransparency = 1
+FovCircle.Visible = false
+FovCircle.Parent = ScreenGui
+
+local FovCorner = Instance.new("UICorner")
+FovCorner.CornerRadius = UDim.new(1, 0)
+FovCorner.Parent = FovCircle
+
+local FovStroke = Instance.new("UIStroke")
+FovStroke.Thickness = 1.6
+FovStroke.Transparency = 0.25
+FovStroke.Parent = FovCircle
+
+RegisterThemeHook(function(t)
+	FovStroke.Color = t.Secondary
 end)
 
 
-window.toggle_menu(true)
-library:init_config(window)
+-- ESP: клиентские Highlight + BillboardGui для персонажей игроков
+local ESPObjects = {}
+local function clearESP(plr)
+	local bundle = ESPObjects[plr]
+	if bundle then
+		if bundle.Highlight then bundle.Highlight:Destroy() end
+		if bundle.Billboard then bundle.Billboard:Destroy() end
+		ESPObjects[plr] = nil
+	end
+end
+
+local function updateESPPlayer(plr)
+	if plr == LocalPlayer then return end
+	local char = plr.Character
+	if not State.ESPEnabled or not char then
+		clearESP(plr)
+		return
+	end
+
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local head = char:FindFirstChild("Head")
+	if not hum or hum.Health <= 0 or not head then
+		clearESP(plr)
+		return
+	end
+
+	local bundle = ESPObjects[plr]
+	if not bundle or bundle.Character ~= char then
+		clearESP(plr)
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "NursultanESP"
+		highlight.Adornee = char
+		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		highlight.FillTransparency = 0.82
+		highlight.OutlineTransparency = 0
+		highlight.Parent = char
+
+		local billboard = Instance.new("BillboardGui")
+		billboard.Name = "NursultanESPInfo"
+		billboard.Adornee = head
+		billboard.Size = UDim2.fromOffset(150, 34)
+		billboard.StudsOffset = Vector3.new(0, 2.4, 0)
+		billboard.AlwaysOnTop = true
+		billboard.Parent = ScreenGui.Parent
+
+		local label = Instance.new("TextLabel")
+		label.Name = "Info"
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.GothamBold
+		label.TextSize = 12
+		label.TextStrokeTransparency = 0.35
+		label.Parent = billboard
+
+		bundle = {Character = char, Highlight = highlight, Billboard = billboard, Label = label}
+		ESPObjects[plr] = bundle
+	end
+
+	bundle.Highlight.Enabled = State.ESPBoxes
+	bundle.Highlight.FillColor = Theme.Primary
+	bundle.Highlight.OutlineColor = Theme.Secondary
+	bundle.Billboard.Enabled = State.ESPNames or State.ESPHealth
+	local healthText = State.ESPHealth and ("  " .. math.floor(hum.Health) .. "/" .. math.floor(hum.MaxHealth)) or ""
+	bundle.Label.Visible = State.ESPNames or State.ESPHealth
+	bundle.Label.Text = (State.ESPNames and plr.DisplayName or "") .. healthText
+	bundle.Label.TextColor3 = Theme.Text
+end
+
+Players.PlayerRemoving:Connect(clearESP)
+for _, plr in ipairs(Players:GetPlayers()) do
+	plr.CharacterAdded:Connect(function()
+		task.wait(0.25)
+		updateESPPlayer(plr)
+	end)
+end
+Players.PlayerAdded:Connect(function(plr)
+	plr.CharacterAdded:Connect(function()
+		task.wait(0.25)
+		updateESPPlayer(plr)
+	end)
+end)
+
+-- Настраиваемый прицел в центре экрана
+local Crosshair = Instance.new("Frame")
+Crosshair.Name = "NursultanCrosshair"
+Crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
+Crosshair.Position = UDim2.fromScale(0.5, 0.5)
+Crosshair.Size = UDim2.fromOffset(1, 1)
+Crosshair.BackgroundTransparency = 1
+Crosshair.Visible = false
+Crosshair.Parent = ScreenGui
+
+local function makeCrosshairLine(name, size, position)
+	local line = Instance.new("Frame")
+	line.Name = name
+	line.Size = size
+	line.Position = position
+	line.BorderSizePixel = 0
+	line.BackgroundColor3 = Theme.Secondary
+	line.Parent = Crosshair
+	return line
+end
+local CrossTop = makeCrosshairLine("Top", UDim2.fromOffset(2, 8), UDim2.fromOffset(-1, -State.CrosshairSize - 8))
+local CrossBottom = makeCrosshairLine("Bottom", UDim2.fromOffset(2, 8), UDim2.fromOffset(-1, State.CrosshairSize))
+local CrossLeft = makeCrosshairLine("Left", UDim2.fromOffset(8, 2), UDim2.fromOffset(-State.CrosshairSize - 8, -1))
+local CrossRight = makeCrosshairLine("Right", UDim2.fromOffset(8, 2), UDim2.fromOffset(State.CrosshairSize, -1))
+
+-- Помощь при наведении в пределах радиуса FOV
+local function hasLineOfSight(origin: Vector3, targetPart: BasePart): boolean
+	if not State.AimWallCheck then
+		return true
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { LocalPlayer.Character, targetPart.Parent }
+
+	local result = Workspace:Raycast(origin, targetPart.Position - origin, params)
+	return result == nil
+end
+
+local function resolveTargetPart(character: Model): BasePart?
+	local preferred = character:FindFirstChild(State.AimTargetPart)
+	if preferred and preferred:IsA("BasePart") then
+		return preferred
+	end
+	local fallbackHead = character:FindFirstChild("Head")
+	if fallbackHead and fallbackHead:IsA("BasePart") then
+		return fallbackHead
+	end
+	local fallbackRoot = character:FindFirstChild("HumanoidRootPart")
+	if fallbackRoot and fallbackRoot:IsA("BasePart") then
+		return fallbackRoot
+	end
+	return nil
+end
+
+local function getClosestAimTarget(): BasePart?
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return nil
+	end
+
+	local viewportSize = cam.ViewportSize
+	local screenCenter = Vector2.new(viewportSize.X * 0.5, viewportSize.Y * 0.5)
+
+	local bestPart: BasePart? = nil
+	local bestDist = State.AimFOVRadius
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character then
+			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+			local part = resolveTargetPart(plr.Character)
+			if hum and hum.Health > 0 and part then
+				local screenPos, onScreen = cam:WorldToViewportPoint(part.Position)
+				if onScreen and screenPos.Z > 0 then
+					local dist = (Vector2.new(screenPos.X, screenPos.Y) - screenCenter).Magnitude
+					if dist <= bestDist and hasLineOfSight(cam.CFrame.Position, part) then
+						bestDist = dist
+						bestPart = part
+					end
+				end
+			end
+		end
+	end
+
+	return bestPart
+end
+
+-- Visual Anti-Aim: локальная поза шеи, не серверная репликация.
+local function applyVisualAntiAim()
+	local char = LocalPlayer.Character
+	if not char then return end
+	local neck = char:FindFirstChild("Neck", true)
+	if not neck or not neck:IsA("Motor6D") then return end
+	if not State.AntiAimEnabled then return end
+	local pitch = math.rad(State.AntiAimPitch)
+	local yaw = 0
+	if State.AntiAimMode == "Look Down" then
+		pitch = math.rad(State.AntiAimPitch)
+	elseif State.AntiAimMode == "Look Up" then
+		pitch = -math.rad(State.AntiAimPitch)
+	elseif State.AntiAimMode == "Tilt Left" then
+		pitch = 0
+		yaw = math.rad(-State.AntiAimPitch)
+	elseif State.AntiAimMode == "Tilt Right" then
+		pitch = 0
+		yaw = math.rad(State.AntiAimPitch)
+	end
+	neck.Transform = CFrame.Angles(pitch, yaw, 0)
+end
+
+LocalPlayer.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	applyVisualAntiAim()
+end)
+
+local fpsTimer = 0
+local fpsFrames = 0
+
+RunService.RenderStepped:Connect(function(dt)
+	fpsTimer += dt
+	fpsFrames += 1
+	if fpsTimer >= 0.4 then
+		local fps = math.clamp(math.round(fpsFrames / fpsTimer), 1, 999)
+		WmMeta.Text = State.WatermarkName .. "  •  " .. tostring(fps) .. " FPS"
+		fpsTimer = 0
+		fpsFrames = 0
+	end
+
+	ArrayListFrame.Visible = State.ArrayListEnabled
+	applyVisualAntiAim()
+
+	local hum = getHumanoid()
+	if hum then
+		if State.SpeedEnabled then
+			hum.WalkSpeed = State.WalkSpeed
+		end
+		if State.HighJumpEnabled then
+			hum.UseJumpPower = true
+			hum.JumpPower = State.JumpPower
+		end
+	end
+
+	local cam = Workspace.CurrentCamera
+	if cam and State.CustomFovEnabled then
+		cam.FieldOfView = State.CustomFOV
+	end
+
+	FovCircle.Size = UDim2.fromOffset(State.AimFOVRadius * 2, State.AimFOVRadius * 2)
+	FovCircle.Visible = State.AimLockEnabled and State.AimShowFOV
+	Crosshair.Visible = State.CrosshairEnabled
+	local crossGap = State.CrosshairSize
+	CrossTop.Position = UDim2.fromOffset(-1, -crossGap - 8)
+	CrossBottom.Position = UDim2.fromOffset(-1, crossGap)
+	CrossLeft.Position = UDim2.fromOffset(-crossGap - 8, -1)
+	CrossRight.Position = UDim2.fromOffset(crossGap, -1)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then updateESPPlayer(plr) end
+	end
+
+	if State.AimLockEnabled and cam then
+		local targetPart = getClosestAimTarget()
+		if targetPart then
+			local currentCF = cam.CFrame
+			local lookCF = CFrame.lookAt(currentCF.Position, targetPart.Position)
+			if State.AimMode == "Sharp" then
+				cam.CFrame = lookCF
+			else
+				local alpha = 1 - math.pow(1 - math.clamp(State.AimSmoothness, 0.02, 1), dt * 60)
+				cam.CFrame = currentCF:Lerp(lookCF, alpha)
+			end
+		end
+	end
+end)
+
+-- Контейнер панелей меню
+local MainContainer = Instance.new("Frame")
+MainContainer.Name = "MainContainer"
+MainContainer.Size = UDim2.new(1, 0, 1, 0)
+MainContainer.BackgroundTransparency = 1
+MainContainer.Parent = ScreenGui
+
+local MainScale = Instance.new("UIScale")
+MainScale.Name = "NursultanUIScale"
+MainScale.Scale = State.GuiScale
+MainScale.Parent = MainContainer
+
+MainContainer.Visible = true
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.RightShift then
+		MainContainer.Visible = not MainContainer.Visible
+	end
+end)
+
+local function MakeDraggable(topbar, object)
+	local dragging, dragInput, dragStart, startPos
+
+	topbar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			dragStart = input.Position
+			startPos = object.Position
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	topbar.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			object.Position = UDim2.new(
+				startPos.X.Scale, startPos.X.Offset + delta.X,
+				startPos.Y.Scale, startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+local Library = {}
+local CategoryCount = 0
+
+local function ApplyPreset(presetName: string)
+	local preset = Presets[presetName]
+	if not preset then
+		return
+	end
+	State.CurrentTheme = presetName
+	for k, v in pairs(preset) do
+		Theme[k] = v
+	end
+	for _, hook in ipairs(ThemeHooks) do
+		hook(Theme)
+	end
+	RefreshArrayList()
+end
+
+function Library:CreateCategory(title, badge)
+	local Category = {}
+	local posX = 220 + (CategoryCount * 204)
+	CategoryCount += 1
+
+	local Panel = Instance.new("Frame")
+	Panel.Name = title
+	Panel.Size = UDim2.new(0, 190, 0, 36)
+	Panel.Position = UDim2.new(0, posX, 0, 64)
+	Panel.BorderSizePixel = 0
+	Panel.AutomaticSize = Enum.AutomaticSize.Y
+	Panel.Parent = MainContainer
+
+	local PanelCorner = Instance.new("UICorner")
+	PanelCorner.CornerRadius = UDim.new(0, 10)
+	PanelCorner.Parent = Panel
+
+	local PanelStroke = Instance.new("UIStroke")
+	PanelStroke.Thickness = 1
+	PanelStroke.Transparency = 0.25
+	PanelStroke.Parent = Panel
+
+	local PanelLayout = Instance.new("UIListLayout")
+	PanelLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	PanelLayout.Padding = UDim.new(0, 4)
+	PanelLayout.Parent = Panel
+
+	local Header = Instance.new("Frame")
+	Header.Name = "Header"
+	Header.Size = UDim2.new(1, 0, 0, 36)
+	Header.BorderSizePixel = 0
+	Header.LayoutOrder = 0
+	Header.Parent = Panel
+
+	local HeaderCorner = Instance.new("UICorner")
+	HeaderCorner.CornerRadius = UDim.new(0, 10)
+	HeaderCorner.Parent = Header
+
+	local AccentLine = Instance.new("Frame")
+	AccentLine.Size = UDim2.new(1, -16, 0, 2)
+	AccentLine.Position = UDim2.new(0, 8, 1, -3)
+	AccentLine.BorderSizePixel = 0
+	AccentLine.BackgroundColor3 = Color3.new(1, 1, 1)
+	AccentLine.Parent = Header
+
+	local AccentCorner = Instance.new("UICorner")
+	AccentCorner.CornerRadius = UDim.new(1, 0)
+	AccentCorner.Parent = AccentLine
+
+	local Gradient = Instance.new("UIGradient")
+	Gradient.Parent = AccentLine
+
+	local TitleLabel = Instance.new("TextLabel")
+	TitleLabel.Size = UDim2.new(1, -56, 1, -2)
+	TitleLabel.Position = UDim2.new(0, 12, 0, 0)
+	TitleLabel.BackgroundTransparency = 1
+	TitleLabel.Font = Enum.Font.GothamBold
+	TitleLabel.Text = string.upper(title)
+	TitleLabel.TextSize = 12
+	TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	TitleLabel.Parent = Header
+
+	local BadgeLabel = Instance.new("TextLabel")
+	BadgeLabel.Size = UDim2.new(0, 36, 0, 18)
+	BadgeLabel.Position = UDim2.new(1, -46, 0.5, -10)
+	BadgeLabel.Font = Enum.Font.GothamBold
+	BadgeLabel.Text = badge or "MOD"
+	BadgeLabel.TextSize = 9
+	BadgeLabel.Parent = Header
+
+	local BadgeCorner = Instance.new("UICorner")
+	BadgeCorner.CornerRadius = UDim.new(0, 5)
+	BadgeCorner.Parent = BadgeLabel
+
+	RegisterThemeHook(function(t)
+		Panel.BackgroundColor3 = t.Surface
+		PanelStroke.Color = t.Border
+		Header.BackgroundColor3 = t.Card
+		TitleLabel.TextColor3 = t.Text
+		BadgeLabel.BackgroundColor3 = t.SubCard
+		BadgeLabel.TextColor3 = t.Secondary
+		Gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, t.Primary),
+			ColorSequenceKeypoint.new(1, t.Secondary),
+		})
+	end)
+
+	MakeDraggable(Header, Panel)
+
+	local ModuleContainer = Instance.new("Frame")
+	ModuleContainer.Name = "Modules"
+	ModuleContainer.Size = UDim2.new(1, 0, 0, 0)
+	ModuleContainer.BackgroundTransparency = 1
+	ModuleContainer.AutomaticSize = Enum.AutomaticSize.Y
+	ModuleContainer.LayoutOrder = 1
+	ModuleContainer.Parent = Panel
+
+	local ModLayout = Instance.new("UIListLayout")
+	ModLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	ModLayout.Padding = UDim.new(0, 4)
+	ModLayout.Parent = ModuleContainer
+
+	local ModPadding = Instance.new("UIPadding")
+	ModPadding.PaddingBottom = UDim.new(0, 7)
+	ModPadding.PaddingTop = UDim.new(0, 2)
+	ModPadding.PaddingLeft = UDim.new(0, 6)
+	ModPadding.PaddingRight = UDim.new(0, 6)
+	ModPadding.Parent = ModuleContainer
+
+	function Category:CreateModule(modName, callback)
+		local Module = {
+			Enabled = false,
+			Expanded = false,
+			Keybind = nil,
+		}
+
+		local ModWrapper = Instance.new("Frame")
+		ModWrapper.Size = UDim2.new(1, 0, 0, 30)
+		ModWrapper.BackgroundTransparency = 1
+		ModWrapper.AutomaticSize = Enum.AutomaticSize.Y
+		ModWrapper.Parent = ModuleContainer
+
+		local WrapperLayout = Instance.new("UIListLayout")
+		WrapperLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		WrapperLayout.Padding = UDim.new(0, 3)
+		WrapperLayout.Parent = ModWrapper
+
+		local ModBtn = Instance.new("TextButton")
+		ModBtn.Size = UDim2.new(1, 0, 0, 30)
+		ModBtn.BorderSizePixel = 0
+		ModBtn.Text = ""
+		ModBtn.AutoButtonColor = false
+		ModBtn.LayoutOrder = 0
+		ModBtn.Parent = ModWrapper
+
+		local BtnCorner = Instance.new("UICorner")
+		BtnCorner.CornerRadius = UDim.new(0, 7)
+		BtnCorner.Parent = ModBtn
+
+		local BtnStroke = Instance.new("UIStroke")
+		BtnStroke.Thickness = 1
+		BtnStroke.Parent = ModBtn
+
+		local Indicator = Instance.new("Frame")
+		Indicator.Size = UDim2.new(0, 3, 0, 16)
+		Indicator.Position = UDim2.new(0, 6, 0.5, -8)
+		Indicator.BorderSizePixel = 0
+		Indicator.Parent = ModBtn
+
+		local IndCorner = Instance.new("UICorner")
+		IndCorner.CornerRadius = UDim.new(1, 0)
+		IndCorner.Parent = Indicator
+
+		local ModTitle = Instance.new("TextLabel")
+		ModTitle.Size = UDim2.new(1, -74, 1, 0)
+		ModTitle.Position = UDim2.new(0, 15, 0, 0)
+		ModTitle.BackgroundTransparency = 1
+		ModTitle.Font = Enum.Font.GothamMedium
+		ModTitle.Text = modName
+		ModTitle.TextSize = 12
+		ModTitle.TextXAlignment = Enum.TextXAlignment.Left
+		ModTitle.Parent = ModBtn
+
+		local BindLabel = Instance.new("TextLabel")
+		BindLabel.Size = UDim2.new(0, 36, 1, 0)
+		BindLabel.Position = UDim2.new(1, -62, 0, 0)
+		BindLabel.BackgroundTransparency = 1
+		BindLabel.Font = Enum.Font.Gotham
+		BindLabel.Text = "..."
+		BindLabel.TextSize = 10
+		BindLabel.TextXAlignment = Enum.TextXAlignment.Right
+		BindLabel.Parent = ModBtn
+
+		local GearBtn = Instance.new("TextButton")
+		GearBtn.Name = "GearBtn"
+		GearBtn.Size = UDim2.new(0, 20, 0, 20)
+		GearBtn.Position = UDim2.new(1, -24, 0.5, -10)
+		GearBtn.Font = Enum.Font.GothamBold
+		GearBtn.Text = "⚙"
+		GearBtn.TextSize = 12
+		GearBtn.Parent = ModBtn
+
+		local GearCorner = Instance.new("UICorner")
+		GearCorner.CornerRadius = UDim.new(0, 5)
+		GearCorner.Parent = GearBtn
+
+		local SettingsFrame = Instance.new("Frame")
+		SettingsFrame.Size = UDim2.new(1, 0, 0, 0)
+		SettingsFrame.BorderSizePixel = 0
+		SettingsFrame.Visible = false
+		SettingsFrame.AutomaticSize = Enum.AutomaticSize.Y
+		SettingsFrame.LayoutOrder = 1
+		SettingsFrame.Parent = ModWrapper
+
+		local SetCorner = Instance.new("UICorner")
+		SetCorner.CornerRadius = UDim.new(0, 7)
+		SetCorner.Parent = SettingsFrame
+
+		local SetStroke = Instance.new("UIStroke")
+		SetStroke.Thickness = 1
+		SetStroke.Transparency = 0.5
+		SetStroke.Parent = SettingsFrame
+
+		local SetLayout = Instance.new("UIListLayout")
+		SetLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		SetLayout.Padding = UDim.new(0, 6)
+		SetLayout.Parent = SettingsFrame
+
+		local SetPadding = Instance.new("UIPadding")
+		SetPadding.PaddingTop = UDim.new(0, 7)
+		SetPadding.PaddingBottom = UDim.new(0, 7)
+		SetPadding.PaddingLeft = UDim.new(0, 9)
+		SetPadding.PaddingRight = UDim.new(0, 9)
+		SetPadding.Parent = SettingsFrame
+
+		local function SyncVisualState(instant: boolean)
+			local dur = instant and 0 or 0.18
+			local info = TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+			Indicator.BackgroundColor3 = Theme.Secondary
+			SettingsFrame.BackgroundColor3 = Theme.SubCard
+			SetStroke.Color = Theme.Border
+			GearBtn.BackgroundColor3 = Theme.SubCard
+			BindLabel.TextColor3 = Theme.Muted
+
+			if Module.Enabled then
+				TweenService:Create(ModBtn, info, { BackgroundColor3 = Theme.CardActive }):Play()
+				TweenService:Create(BtnStroke, info, { Color = Theme.Primary, Transparency = 0.25 }):Play()
+				TweenService:Create(ModTitle, info, { TextColor3 = Theme.Text }):Play()
+				TweenService:Create(Indicator, info, { BackgroundTransparency = 0 }):Play()
+			else
+				TweenService:Create(ModBtn, info, { BackgroundColor3 = Theme.Card }):Play()
+				TweenService:Create(BtnStroke, info, { Color = Theme.Border, Transparency = 0.65 }):Play()
+				TweenService:Create(ModTitle, info, { TextColor3 = Theme.Muted }):Play()
+				TweenService:Create(Indicator, info, { BackgroundTransparency = 1 }):Play()
+			end
+
+			GearBtn.TextColor3 = Module.Expanded and Theme.Secondary or Theme.Muted
+		end
+
+		RegisterThemeHook(function()
+			SyncVisualState(true)
+		end)
+
+		local function ToggleSettings()
+			Module.Expanded = not Module.Expanded
+			SettingsFrame.Visible = Module.Expanded
+			TweenService:Create(GearBtn, TweenInfo.new(0.18), {
+				Rotation = Module.Expanded and 90 or 0,
+				TextColor3 = Module.Expanded and Theme.Secondary or Theme.Muted,
+			}):Play()
+		end
+
+		local function ToggleState()
+			Module.Enabled = not Module.Enabled
+			SyncVisualState(false)
+			SetModuleActive(modName, Module.Enabled)
+
+			if callback then
+				task.spawn(callback, Module.Enabled)
+			end
+		end
+
+		ModBtn.MouseButton1Click:Connect(ToggleState)
+		GearBtn.MouseButton1Click:Connect(ToggleSettings)
+
+		local binding = false
+		ModBtn.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton2 then
+				ToggleSettings()
+			elseif input.UserInputType == Enum.UserInputType.MouseButton3 then
+				binding = true
+				BindLabel.Text = "[...]"
+			end
+		end)
+
+		UserInputService.InputBegan:Connect(function(input, gameProcessed)
+			if binding and input.UserInputType == Enum.UserInputType.Keyboard then
+				if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Backspace then
+					Module.Keybind = nil
+					BindLabel.Text = "..."
+				else
+					Module.Keybind = input.KeyCode
+					BindLabel.Text = "[" .. input.KeyCode.Name .. "]"
+				end
+				binding = false
+			elseif not gameProcessed and Module.Keybind and input.KeyCode == Module.Keybind then
+				ToggleState()
+			end
+		end)
+
+		function Module:AddSlider(text, min, max, default, onChange)
+			local SliderFrame = Instance.new("Frame")
+			SliderFrame.Size = UDim2.new(1, 0, 0, 28)
+			SliderFrame.BackgroundTransparency = 1
+			SliderFrame.Parent = SettingsFrame
+
+			local Label = Instance.new("TextLabel")
+			Label.Size = UDim2.new(1, 0, 0, 14)
+			Label.BackgroundTransparency = 1
+			Label.Font = Enum.Font.Gotham
+			Label.Text = text .. ": " .. tostring(default)
+			Label.TextSize = 11
+			Label.TextXAlignment = Enum.TextXAlignment.Left
+			Label.Parent = SliderFrame
+
+			local Bar = Instance.new("TextButton")
+			Bar.Size = UDim2.new(1, 0, 0, 6)
+			Bar.Position = UDim2.new(0, 0, 0, 18)
+			Bar.BackgroundColor3 = Color3.fromRGB(32, 34, 46)
+			Bar.BorderSizePixel = 0
+			Bar.Text = ""
+			Bar.AutoButtonColor = false
+			Bar.Parent = SliderFrame
+
+			local BarCorner = Instance.new("UICorner")
+			BarCorner.CornerRadius = UDim.new(1, 0)
+			BarCorner.Parent = Bar
+
+			local Fill = Instance.new("Frame")
+			local initPercent = math.clamp((default - min) / (max - min), 0, 1)
+			Fill.Size = UDim2.new(initPercent, 0, 1, 0)
+			Fill.BackgroundColor3 = Color3.new(1, 1, 1)
+			Fill.BorderSizePixel = 0
+			Fill.Parent = Bar
+
+			local FillCorner = Instance.new("UICorner")
+			FillCorner.CornerRadius = UDim.new(1, 0)
+			FillCorner.Parent = Fill
+
+			local FillGrad = Instance.new("UIGradient")
+			FillGrad.Parent = Fill
+
+			RegisterThemeHook(function(t)
+				Label.TextColor3 = t.Muted
+				FillGrad.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, t.Primary),
+					ColorSequenceKeypoint.new(1, t.Secondary),
+				})
+			end)
+
+			local sliding = false
+			local function UpdateSlider(input)
+				local pos = math.clamp((input.Position.X - Bar.AbsolutePosition.X) / Bar.AbsoluteSize.X, 0, 1)
+				local value = math.floor((min + (max - min) * pos) * 10) / 10
+				Fill.Size = UDim2.new(pos, 0, 1, 0)
+				Label.Text = text .. ": " .. tostring(value)
+				if onChange then onChange(value) end
+			end
+
+			Bar.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 then
+					sliding = true
+					UpdateSlider(input)
+				end
+			end)
+
+			UserInputService.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 then
+					sliding = false
+				end
+			end)
+
+			UserInputService.InputChanged:Connect(function(input)
+				if sliding and input.UserInputType == Enum.UserInputType.MouseMovement then
+					UpdateSlider(input)
+				end
+			end)
+		end
+
+		function Module:AddCheckbox(text, default, onChange)
+			local state = default or false
+			local CheckBtn = Instance.new("TextButton")
+			CheckBtn.Size = UDim2.new(1, 0, 0, 20)
+			CheckBtn.BackgroundTransparency = 1
+			CheckBtn.Text = ""
+			CheckBtn.Parent = SettingsFrame
+
+			local Box = Instance.new("Frame")
+			Box.Size = UDim2.new(0, 14, 0, 14)
+			Box.Position = UDim2.new(1, -14, 0.5, -7)
+			Box.BorderSizePixel = 0
+			Box.Parent = CheckBtn
+
+			local BoxCorner = Instance.new("UICorner")
+			BoxCorner.CornerRadius = UDim.new(0, 4)
+			BoxCorner.Parent = Box
+
+			local Text = Instance.new("TextLabel")
+			Text.Size = UDim2.new(1, -22, 1, 0)
+			Text.BackgroundTransparency = 1
+			Text.Font = Enum.Font.Gotham
+			Text.Text = text
+			Text.TextSize = 11
+			Text.TextXAlignment = Enum.TextXAlignment.Left
+			Text.Parent = CheckBtn
+
+			local function SyncCheckbox()
+				Box.BackgroundColor3 = state and Theme.Primary or Color3.fromRGB(32, 34, 46)
+				Text.TextColor3 = state and Theme.Text or Theme.Muted
+			end
+
+			RegisterThemeHook(SyncCheckbox)
+
+			CheckBtn.MouseButton1Click:Connect(function()
+				state = not state
+				SyncCheckbox()
+				if onChange then onChange(state) end
+			end)
+		end
+
+		function Module:AddMode(text, modes, onChange)
+			local index = 1
+			local ModeBtn = Instance.new("TextButton")
+			ModeBtn.Size = UDim2.new(1, 0, 0, 22)
+			ModeBtn.BorderSizePixel = 0
+			ModeBtn.Text = ""
+			ModeBtn.AutoButtonColor = false
+			ModeBtn.Parent = SettingsFrame
+
+			local ModeCorner = Instance.new("UICorner")
+			ModeCorner.CornerRadius = UDim.new(0, 5)
+			ModeCorner.Parent = ModeBtn
+
+			local Label = Instance.new("TextLabel")
+			Label.Size = UDim2.new(1, -12, 1, 0)
+			Label.Position = UDim2.new(0, 6, 0, 0)
+			Label.BackgroundTransparency = 1
+			Label.Font = Enum.Font.GothamMedium
+			Label.Text = text .. ": " .. modes[index]
+			Label.TextSize = 11
+			Label.TextXAlignment = Enum.TextXAlignment.Left
+			Label.Parent = ModeBtn
+
+			RegisterThemeHook(function(t)
+				ModeBtn.BackgroundColor3 = t.Card
+				Label.TextColor3 = t.Text
+			end)
+
+			ModeBtn.MouseButton1Click:Connect(function()
+				index = (index % #modes) + 1
+				Label.Text = text .. ": " .. modes[index]
+				if onChange then onChange(modes[index]) end
+			end)
+		end
+
+		function Module:AddTextInput(labelText, defaultText, onChange)
+			local holder = Instance.new("Frame")
+			holder.Size = UDim2.new(1, 0, 0, 42)
+			holder.BackgroundTransparency = 1
+			holder.Parent = SettingsFrame
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.new(1, 0, 0, 15)
+			label.BackgroundTransparency = 1
+			label.Font = Enum.Font.Gotham
+			label.TextSize = 10
+			label.TextXAlignment = Enum.TextXAlignment.Left
+			label.Text = labelText
+			label.Parent = holder
+			local box = Instance.new("TextBox")
+			box.Size = UDim2.new(1, 0, 0, 23)
+			box.Position = UDim2.new(0, 0, 0, 17)
+			box.BackgroundColor3 = Theme.Card
+			box.BorderSizePixel = 0
+			box.ClearTextOnFocus = false
+			box.Font = Enum.Font.Gotham
+			box.TextSize = 11
+			box.TextXAlignment = Enum.TextXAlignment.Left
+			box.Text = tostring(defaultText or "")
+			box.PlaceholderText = "Введите текст..."
+			box.Parent = holder
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 5)
+			corner.Parent = box
+			local padding = Instance.new("UIPadding")
+			padding.PaddingLeft = UDim.new(0, 7)
+			padding.Parent = box
+			RegisterThemeHook(function(t)
+				label.TextColor3 = t.Muted
+				box.TextColor3 = t.Text
+				box.PlaceholderColor3 = t.Muted
+				box.BackgroundColor3 = t.Card
+			end)
+			box.FocusLost:Connect(function()
+				local value = string.sub(box.Text, 1, 24)
+				box.Text = value
+				if onChange then onChange(value) end
+			end)
+		end
+
+		return Module
+	end
+
+	return Category
+end
+
+---------------------------------------------------------------------
+-- КАТЕГОРИИ И МОДУЛИ
+---------------------------------------------------------------------
+
+local Combat = Library:CreateCategory("Combat", "PVP")
+local Movement = Library:CreateCategory("Movement", "MOVE")
+local Visuals = Library:CreateCategory("Visuals", "GFX")
+
+local AimLock = Combat:CreateModule("AimLock", function(enabled)
+	State.AimLockEnabled = enabled
+end)
+AimLock:AddCheckbox("Show FOV", State.AimShowFOV, function(val)
+	State.AimShowFOV = val
+end)
+AimLock:AddSlider("FOV Radius", 40, 350, State.AimFOVRadius, function(val)
+	State.AimFOVRadius = val
+end)
+AimLock:AddMode("Target Part", { "Head", "HumanoidRootPart", "UpperTorso" }, function(mode)
+	State.AimTargetPart = mode
+end)
+AimLock:AddCheckbox("Wall Check", State.AimWallCheck, function(val)
+	State.AimWallCheck = val
+end)
+AimLock:AddSlider("Smoothness", 0.05, 1, State.AimSmoothness, function(val)
+	State.AimSmoothness = val
+end)
+AimLock:AddMode("Aim Style", { "Smooth", "Sharp" }, function(mode)
+	State.AimMode = mode
+end)
+
+local AntiAimMod = Combat:CreateModule("Visual Anti-Aim", function(enabled)
+	State.AntiAimEnabled = enabled
+	if not enabled then applyVisualAntiAim() end
+end)
+AntiAimMod:AddMode("Pose", { "Look Down", "Look Up", "Tilt Left", "Tilt Right" }, function(mode)
+	State.AntiAimMode = mode
+end)
+AntiAimMod:AddSlider("Angle", 10, 85, State.AntiAimPitch, function(value)
+	State.AntiAimPitch = value
+end)
+
+local ESPMod = Visuals:CreateModule("Player ESP", function(enabled)
+	State.ESPEnabled = enabled
+	if not enabled then
+		for plr in pairs(ESPObjects) do clearESP(plr) end
+	end
+end)
+ESPMod:AddCheckbox("Highlight players", State.ESPBoxes, function(v) State.ESPBoxes = v end)
+ESPMod:AddCheckbox("Player names", State.ESPNames, function(v) State.ESPNames = v end)
+ESPMod:AddCheckbox("Health display", State.ESPHealth, function(v) State.ESPHealth = v end)
+
+local CrosshairMod = Visuals:CreateModule("Crosshair", function(enabled)
+	State.CrosshairEnabled = enabled
+end)
+CrosshairMod:AddSlider("Crosshair gap", 2, 24, State.CrosshairSize, function(v)
+	State.CrosshairSize = v
+end)
+
+local SpeedMod = Movement:CreateModule("Speed", function(enabled)
+	State.SpeedEnabled = enabled
+	local hum = getHumanoid()
+	if hum and not enabled then
+		hum.WalkSpeed = State.DefaultWalkSpeed
+	end
+end)
+SpeedMod:AddSlider("WalkSpeed", 16, 120, State.WalkSpeed, function(val)
+	State.WalkSpeed = val
+end)
+
+local JumpMod = Movement:CreateModule("HighJump", function(enabled)
+	State.HighJumpEnabled = enabled
+	local hum = getHumanoid()
+	if hum then
+		hum.UseJumpPower = true
+		if not enabled then
+			hum.JumpPower = State.DefaultJumpPower
+		end
+	end
+end)
+JumpMod:AddSlider("JumpPower", 50, 200, State.JumpPower, function(val)
+	State.JumpPower = val
+end)
+
+local FovMod = Visuals:CreateModule("CustomFOV", function(enabled)
+	State.CustomFovEnabled = enabled
+	local cam = Workspace.CurrentCamera
+	if cam and not enabled then
+		cam.FieldOfView = State.DefaultFOV
+	end
+end)
+FovMod:AddSlider("FOV", 50, 120, State.CustomFOV, function(val)
+	State.CustomFOV = val
+end)
+
+Visuals:CreateModule("Fullbright", function(enabled)
+	State.FullbrightEnabled = enabled
+	if enabled then
+		Lighting.Brightness = 2
+		Lighting.GlobalShadows = false
+		Lighting.Ambient = Color3.fromRGB(180, 180, 180)
+	else
+		Lighting.Brightness = savedLighting.Brightness
+		Lighting.GlobalShadows = savedLighting.GlobalShadows
+		Lighting.Ambient = savedLighting.Ambient
+	end
+end)
+
+local ArrayMod = Visuals:CreateModule("ArrayList", function(enabled)
+	State.ArrayListEnabled = enabled
+end)
+-- Включаем ArrayList по умолчанию при старте
+ArrayMod:AddCheckbox("Show Active", State.ArrayListEnabled, function(val)
+	State.ArrayListEnabled = val
+end)
+
+local InterfaceMod = Visuals:CreateModule("Interface", function() end)
+InterfaceMod:AddSlider("GUI Scale %", 70, 130, 100, function(value)
+	State.GuiScale = value / 100
+	MainScale.Scale = State.GuiScale
+end)
+InterfaceMod:AddTextInput("Watermark nickname", State.WatermarkName, function(value)
+	if value == "" then value = LocalPlayer.Name end
+	State.WatermarkName = value
+end)
+
+local ThemeMod = Visuals:CreateModule("ThemeSwitcher", function()
+	-- Переключение темы по клику на модуль или в настройках режима
+	local order = { "Violet", "Crimson" }
+	local nextIdx = 1
+	for i, name in ipairs(order) do
+		if name == State.CurrentTheme then
+			nextIdx = (i % #order) + 1
+			break
+		end
+	end
+	ApplyPreset(order[nextIdx])
+end)
+ThemeMod:AddMode("Preset", { "Violet", "Crimson" }, function(mode)
+	ApplyPreset(mode)
+end)
