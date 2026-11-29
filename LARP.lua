@@ -2241,6 +2241,26 @@ local MiscState = {
     SlowSpeed = 8,
     LongJumpPower = 62,
 }
+local miscOriginal = {
+    WalkSpeed = 16,
+    JumpPower = 50,
+    Sky = nil,
+    WatermarkVisible = Watermark.Visible,
+}
+local function miscHumanoid()
+    local char = LocalPlayer.Character
+    return char and char:FindFirstChildOfClass("Humanoid")
+end
+local function miscRoot()
+    local char = LocalPlayer.Character
+    return char and char:FindFirstChild("HumanoidRootPart")
+end
+local function logMisc(message)
+    if MiscState.EventLogger then
+        print("[LARP Event] " .. tostring(message))
+    end
+end
+
 -- Velocity indicator in Visuals
 local VelocityLabel
 local VelocityMod = Visuals:CreateModule("Velocity", function(enabled)
@@ -2279,25 +2299,6 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
-local miscOriginal = {
-    WalkSpeed = 16,
-    JumpPower = 50,
-    Sky = nil,
-    WatermarkVisible = Watermark.Visible,
-}
-local function miscHumanoid()
-    local char = LocalPlayer.Character
-    return char and char:FindFirstChildOfClass("Humanoid")
-end
-local function miscRoot()
-    local char = LocalPlayer.Character
-    return char and char:FindFirstChild("HumanoidRootPart")
-end
-local function logMisc(message)
-    if MiscState.EventLogger then
-        print("[LARP Event] " .. tostring(message))
-    end
-end
 
 local BunnyHopMod = Misc:CreateModule("Bunny Hop", function(on)
     MiscState.BunnyHop = on
