@@ -293,7 +293,7 @@ loadBtn.MouseButton1Click:Connect(function()
     loadBtn.Text = "Preparing..."
     progressFill.Size = UDim2.new(0, 0, 1, 0)
     progressPercent.Text = "0%"
-    setStatus("Preparing LARP.lua...\\nChecking download and script compilation.", C.accent)
+    setStatus("Preparing LARP.lua...\nChecking download and script compilation.", C.accent)
 
     task.spawn(function()
         local sourceUrl = "https://raw.githubusercontent.com/userhahaha582/LARP/main/LARP.lua"
@@ -301,7 +301,7 @@ loadBtn.MouseButton1Click:Connect(function()
         if type(loadstring) ~= "function" then
             loadBtn:SetAttribute("Loading", false)
             loadBtn.Text = "Load"
-            setStatus("Load failed\\nloadstring is not available in this environment.\\nUse an environment you control that supports loadstring.", C.red)
+            setStatus("Load failed\nloadstring is not available in this environment.\nUse an environment you control that supports loadstring.", C.red)
             return
         end
 
@@ -311,7 +311,7 @@ loadBtn.MouseButton1Click:Connect(function()
         if not fetchOk or type(source) ~= "string" or source == "" then
             loadBtn:SetAttribute("Loading", false)
             loadBtn.Text = "Load"
-            setStatus("Load failed\\nCould not download LARP.lua.\\nCheck the GitHub URL and network access.", C.red)
+            setStatus("Load failed\nCould not download LARP.lua.\nCheck the GitHub URL and network access.", C.red)
             return
         end
 
@@ -319,11 +319,11 @@ loadBtn.MouseButton1Click:Connect(function()
         if not compileOk or type(chunk) ~= "function" then
             loadBtn:SetAttribute("Loading", false)
             loadBtn.Text = "Load"
-            setStatus("Load failed\\nCould not compile LARP.lua:\\n" .. tostring(chunk), C.red)
+            setStatus("Load failed\nCould not compile LARP.lua:\n" .. tostring(chunk), C.red)
             return
         end
 
-        setStatus("Download complete. Initializing LARP...\\nPlease wait for the progress bar.", C.accent)
+        setStatus("Download complete. Initializing LARP...\nPlease wait for the progress bar.", C.accent)
         local duration = 15
         local startedAt = os.clock()
         while true do
@@ -345,7 +345,7 @@ loadBtn.MouseButton1Click:Connect(function()
         else
             loadBtn:SetAttribute("Loading", false)
             loadBtn.Text = "Load"
-            setStatus("Load failed\\n" .. tostring(runError), C.red)
+            setStatus("Load failed\n" .. tostring(runError), C.red)
         end
     end)
 end)
