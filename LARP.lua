@@ -923,6 +923,7 @@ end)
 local fpsTimer = 0
 local fpsFrames = 0
 local spinAngle = 0
+local slowWalkOverride = nil
 
 RunService.RenderStepped:Connect(function(dt)
 	fpsTimer += dt
@@ -950,6 +951,9 @@ RunService.RenderStepped:Connect(function(dt)
 	if hum then
 		if State.SpeedEnabled then
 			hum.WalkSpeed = State.WalkSpeed
+		end
+		if slowWalkOverride then
+			hum.WalkSpeed = slowWalkOverride
 		end
 		if State.HighJumpEnabled then
 			hum.UseJumpPower = true
@@ -1964,6 +1968,9 @@ RunService.Heartbeat:Connect(function()
         hum.WalkSpeed = extraOriginal.WalkSpeed
         hum.HipHeight = extraOriginal.HipHeight
     end
+    if slowWalkOverride then
+        hum.WalkSpeed = slowWalkOverride
+    end
 
     if MoveExtra.AirControl and hum.FloorMaterial == Enum.Material.Air then
         local move = hum.MoveDirection
@@ -2125,7 +2132,10 @@ end)
 
 local FastWalkMod = Misc:CreateModule("Fast Walk", function(on)
     MiscState.FastWalk = on
-    if on then MiscState.SlowWalk = false end
+    if on then
+        MiscState.SlowWalk = false
+        slowWalkOverride = nil
+    end
     local hum = miscHumanoid()
     if hum and not on and not MiscState.SlowWalk then hum.WalkSpeed = miscOriginal.WalkSpeed end
 end)
@@ -2135,12 +2145,20 @@ end)
 
 local SlowWalkMod = Misc:CreateModule("Slow Walk", function(on)
     MiscState.SlowWalk = on
-    if on then MiscState.FastWalk = false end
+    if on then
+        MiscState.FastWalk = false
+        slowWalkOverride = MiscState.SlowSpeed
+    else
+        slowWalkOverride = nil
+    end
     local hum = miscHumanoid()
     if hum and not on and not MiscState.FastWalk then hum.WalkSpeed = miscOriginal.WalkSpeed end
 end)
 SlowWalkMod:AddSlider("Speed", 4, 16, MiscState.SlowSpeed, function(value)
     MiscState.SlowSpeed = value
+    if MiscState.SlowWalk then
+        slowWalkOverride = value
+    end
 end)
 
 local ClantagMod = Misc:CreateModule("Clantag Changer", function(on)
