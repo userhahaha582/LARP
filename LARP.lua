@@ -2212,42 +2212,6 @@ ThemeMod:AddMode("Preset", { "Violet", "Crimson" }, function(mode)
 end)
 
 
--- Velocity indicator in Visuals
-local VelocityMod = Visuals:CreateModule("Velocity", function(enabled)
-    MiscState.VelocityEnabled = enabled
-    if not enabled and VelocityLabel then VelocityLabel.Visible = false end
-end)
-local VelocityLabel = Instance.new("TextLabel")
-VelocityLabel.Name = "LARP_Velocity"
-VelocityLabel.AnchorPoint = Vector2.new(0.5, 0)
-VelocityLabel.Position = UDim2.new(0.5, 0, 0, 42)
-VelocityLabel.Size = UDim2.fromOffset(180, 24)
-VelocityLabel.BackgroundColor3 = Theme.Surface
-VelocityLabel.BackgroundTransparency = 0.15
-VelocityLabel.BorderSizePixel = 0
-VelocityLabel.Font = Enum.Font.GothamBold
-VelocityLabel.TextSize = 13
-VelocityLabel.TextColor3 = Theme.Text
-VelocityLabel.Text = "0.0 studs/s"
-VelocityLabel.Visible = false
-VelocityLabel.Parent = ScreenGui
-local VelocityCorner = Instance.new("UICorner")
-VelocityCorner.CornerRadius = UDim.new(0, 5)
-VelocityCorner.Parent = VelocityLabel
-RegisterThemeHook(function(t)
-    VelocityLabel.BackgroundColor3 = t.Surface
-    VelocityLabel.TextColor3 = t.Text
-end)
-RunService.RenderStepped:Connect(function()
-    if not VelocityLabel then return end
-    VelocityLabel.Visible = MiscState.VelocityEnabled
-    if MiscState.VelocityEnabled then
-        local root = miscRoot()
-        local speed = root and horizontalVelocity(root).Magnitude or 0
-        VelocityLabel.Text = string.format("%.1f studs/s", speed)
-    end
-end)
-
 -- LARP_MISC_EXPANSION_V1
 -- Реализуемые клиентские Misc-функции. Серверные данные этим кодом не подменяются.
 local MiscState = {
@@ -2277,6 +2241,44 @@ local MiscState = {
     SlowSpeed = 8,
     LongJumpPower = 62,
 }
+-- Velocity indicator in Visuals
+local VelocityLabel
+local VelocityMod = Visuals:CreateModule("Velocity", function(enabled)
+    MiscState.VelocityEnabled = enabled
+    if not enabled and VelocityLabel then VelocityLabel.Visible = false end
+end)
+VelocityLabel = Instance.new("TextLabel")
+VelocityLabel.Name = "LARP_Velocity"
+VelocityLabel.AnchorPoint = Vector2.new(0.5, 0)
+VelocityLabel.Position = UDim2.new(0.5, 0, 0, 42)
+VelocityLabel.Size = UDim2.fromOffset(180, 24)
+VelocityLabel.BackgroundColor3 = Theme.Surface
+VelocityLabel.BackgroundTransparency = 0.15
+VelocityLabel.BorderSizePixel = 0
+VelocityLabel.Font = Enum.Font.GothamBold
+VelocityLabel.TextSize = 13
+VelocityLabel.TextColor3 = Theme.Text
+VelocityLabel.Text = "0.0 studs/s"
+VelocityLabel.Visible = false
+VelocityLabel.Parent = ScreenGui
+local VelocityCorner = Instance.new("UICorner")
+VelocityCorner.CornerRadius = UDim.new(0, 5)
+VelocityCorner.Parent = VelocityLabel
+RegisterThemeHook(function(t)
+    VelocityLabel.BackgroundColor3 = t.Surface
+    VelocityLabel.TextColor3 = t.Text
+end)
+RunService.RenderStepped:Connect(function()
+    if not VelocityLabel then return end
+    VelocityLabel.Visible = MiscState.VelocityEnabled
+    if MiscState.VelocityEnabled then
+        local root = miscRoot()
+        local velocity = root and root.AssemblyLinearVelocity or Vector3.zero
+        local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+        VelocityLabel.Text = string.format("%.1f studs/s", speed)
+    end
+end)
+
 local miscOriginal = {
     WalkSpeed = 16,
     JumpPower = 50,
