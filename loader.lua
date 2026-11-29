@@ -358,8 +358,39 @@ loadBtn.MouseButton1Click:Connect(function()
         local runOk, runError = pcall(result.chunk)
         if runOk then
             progressPercent.Text = "100%"
-            setStatus("LARP.lua started successfully. Closing loader...", C.green)
-            task.wait(0.25)
+            setStatus("LARP.lua started successfully.", C.green)
+
+            -- Brief success splash using the supplied Roblox image and audio assets.
+            local successOverlay = make("Frame", {
+                Name = "SuccessOverlay",
+                Size = UDim2.fromScale(1, 1),
+                BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+                BorderSizePixel = 0,
+                ZIndex = 100,
+            }, gui)
+
+            local successIcon = make("ImageLabel", {
+                Name = "SuccessIcon",
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromScale(0.5, 0.5),
+                Size = UDim2.fromOffset(360, 203),
+                BackgroundTransparency = 1,
+                Image = "rbxassetid://121260974355768",
+                ScaleType = Enum.ScaleType.Fit,
+                ZIndex = 101,
+            }, successOverlay)
+
+            local SoundService = game:GetService("SoundService")
+            local Debris = game:GetService("Debris")
+            local successSound = Instance.new("Sound")
+            successSound.Name = "LARPLoadSuccess"
+            successSound.SoundId = "rbxassetid://105888669093651"
+            successSound.Volume = 1
+            successSound.Parent = SoundService
+            successSound:Play()
+            Debris:AddItem(successSound, 10)
+
+            task.wait(1)
             closeLoader()
         else
             loadBtn:SetAttribute("Loading", false)
