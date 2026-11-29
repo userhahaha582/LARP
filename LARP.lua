@@ -1049,7 +1049,9 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
 		State.AimRMBHeld = true
 	end
-	if not gameProcessed and input.KeyCode == Enum.KeyCode.RightShift then
+	-- RightShift toggles the menu even when Roblox marks the input as processed
+	-- (for example, while a TextBox or another UI element has focus).
+	if input.KeyCode == Enum.KeyCode.RightShift then
 		MainContainer.Visible = not MainContainer.Visible
 	end
 end)
