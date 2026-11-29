@@ -1547,10 +1547,10 @@ function Library:CreateCategory(title, badge)
 			["Landing Assist"] = "Applies the local landing assistance behavior while descending; toggle it off to restore normal movement.",
 			["Speed"] = "Changes the local Humanoid WalkSpeed setting. Some games may enforce movement values on the server.",
 			["High Jump"] = "Changes the local jump power setting. Use the slider to tune jump height.",
-			["Bunny Hop"] = "Repeats jump input while moving and holding Space when grounded.",
+			["Bunny Hop"] = "Hold Space while moving. Each clean landing jump adds horizontal momentum up to the configured speed cap.",
 			["Auto Strafe"] = "Adds directional air steering while moving in the air. Strafe mode selects the input source.",
-			["Edge Jump"] = "Triggers a jump when leaving a ledge while moving and holding jump.",
-			["Jump Bug"] = "Buffers a jump near landing when the option is enabled and jump is held.",
+			["Edge Jump"] = "Applies a jump impulse when ground support is lost while moving and holding Space. Timing depends on frame rate and the floor geometry.",
+			["Jump Bug"] = "While falling, holding Space triggers a buffered jump when the ground is detected within a short distance below the character.",
 			["Long Jump"] = "Uses the configured jump power for a stronger takeoff while moving.",
 			["Fast Walk"] = "Sets the local walking speed to the selected faster value. It conflicts with Slow Walk, which is automatically disabled.",
 			["Slow Walk"] = "Sets the local walking speed to the selected slower value. It conflicts with Fast Walk, which is automatically disabled.",
@@ -2212,10 +2212,53 @@ ThemeMod:AddMode("Preset", { "Violet", "Crimson" }, function(mode)
 end)
 
 
+-- Velocity indicator in Visuals
+local VelocityMod = Visuals:CreateModule("Velocity", function(enabled)
+    MiscState.VelocityEnabled = enabled
+    if not enabled and VelocityLabel then VelocityLabel.Visible = false end
+end)
+local VelocityLabel = Instance.new("TextLabel")
+VelocityLabel.Name = "LARP_Velocity"
+VelocityLabel.AnchorPoint = Vector2.new(0.5, 0)
+VelocityLabel.Position = UDim2.new(0.5, 0, 0, 42)
+VelocityLabel.Size = UDim2.fromOffset(180, 24)
+VelocityLabel.BackgroundColor3 = Theme.Surface
+VelocityLabel.BackgroundTransparency = 0.15
+VelocityLabel.BorderSizePixel = 0
+VelocityLabel.Font = Enum.Font.GothamBold
+VelocityLabel.TextSize = 13
+VelocityLabel.TextColor3 = Theme.Text
+VelocityLabel.Text = "0.0 studs/s"
+VelocityLabel.Visible = false
+VelocityLabel.Parent = ScreenGui
+local VelocityCorner = Instance.new("UICorner")
+VelocityCorner.CornerRadius = UDim.new(0, 5)
+VelocityCorner.Parent = VelocityLabel
+RegisterThemeHook(function(t)
+    VelocityLabel.BackgroundColor3 = t.Surface
+    VelocityLabel.TextColor3 = t.Text
+end)
+RunService.RenderStepped:Connect(function()
+    if not VelocityLabel then return end
+    VelocityLabel.Visible = MiscState.VelocityEnabled
+    if MiscState.VelocityEnabled then
+        local root = miscRoot()
+        local speed = root and horizontalVelocity(root).Magnitude or 0
+        VelocityLabel.Text = string.format("%.1f studs/s", speed)
+    end
+end)
+
 -- LARP_MISC_EXPANSION_V1
 -- Реализуемые клиентские Misc-функции. Серверные данные этим кодом не подменяются.
 local MiscState = {
     BunnyHop = false,
+    BunnyHopAssist = true,
+    BunnyHopSpeedGain = 2.5,
+    BunnyHopMaxSpeed = 42,
+    JumpBug = false,
+    JumpBugBuffer = true,
+    VelocityEnabled = false,
+    StrafeMode = "Mouse",
     AutoStrafe = false,
     EdgeJump = false,
     LongJump = false,
@@ -2260,6 +2303,12 @@ local BunnyHopMod = Misc:CreateModule("Bunny Hop", function(on)
 end)
 BunnyHopMod:AddCheckbox("Auto jump while moving", true, function(on)
     MiscState.BunnyHopAssist = on
+end)
+BunnyHopMod:AddSlider("Speed gain per jump", 0.5, 6, MiscState.BunnyHopSpeedGain, function(v)
+    MiscState.BunnyHopSpeedGain = v
+end)
+BunnyHopMod:AddSlider("Maximum speed", 20, 60, MiscState.BunnyHopMaxSpeed, function(v)
+    MiscState.BunnyHopMaxSpeed = v
 end)
 
 local AutoStrafeMod = Misc:CreateModule("Auto Strafe", function(on)
@@ -2449,16 +2498,36 @@ PresetManagerMod:AddMode("Load preset", {"Violet", "Cyber", "Crimson"}, function
     State.CurrentTheme = mode
 end)
 
--- Movement helpers run locally and restore the normal movement values when disabled.
+-- Movement helpers: bhop momentum, edge jump and landing jump buffer.
 local wasGrounded = true
 local jumpWasHeld = false
 local lastJumpAt = 0
-RunService.Heartbeat:Connect(function()
+local bhopSpeedBonus = 0
+local lastJumpBugAt = 0
+local function horizontalVelocity(root)
+    local v = root.AssemblyLinearVelocity
+    return Vector3.new(v.X, 0, v.Z)
+end
+local function applyJump(root, hum, bonus)
+    local velocity = root.AssemblyLinearVelocity
+    local direction = hum.MoveDirection
+    local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
+    if direction.Magnitude > 0.05 and bonus and bonus > 0 then
+        horizontal = horizontal + direction.Unit * bonus
+        local cap = MiscState.BunnyHopMaxSpeed
+        if horizontal.Magnitude > cap then horizontal = horizontal.Unit * cap end
+    end
+    root.AssemblyLinearVelocity = Vector3.new(horizontal.X, math.max(velocity.Y, hum.JumpPower), horizontal.Z)
+    hum:ChangeState(Enum.HumanoidStateType.Jumping)
+end
+
+RunService.Heartbeat:Connect(function(dt)
     local hum = miscHumanoid()
     local root = miscRoot()
     if not hum or not root then
         wasGrounded = true
         jumpWasHeld = false
+        bhopSpeedBonus = 0
         return
     end
 
@@ -2474,12 +2543,33 @@ RunService.Heartbeat:Connect(function()
     local moving = hum.MoveDirection.Magnitude > 0.05
     local jumpHeld = UserInputService:IsKeyDown(Enum.KeyCode.Space)
 
-    if MiscState.BunnyHop and moving and jumpHeld and grounded then
-        hum.Jump = true
+    -- Bunny Hop: auto-jump on landing and accumulate horizontal momentum per jump.
+    if MiscState.BunnyHop and MiscState.BunnyHopAssist and moving and jumpHeld and grounded and not wasGrounded then
+        bhopSpeedBonus = math.min(bhopSpeedBonus + MiscState.BunnyHopSpeedGain, MiscState.BunnyHopMaxSpeed - miscOriginal.WalkSpeed)
+        applyJump(root, hum, bhopSpeedBonus)
+    elseif not MiscState.BunnyHop then
+        bhopSpeedBonus = 0
     end
-    if MiscState.JumpBug and MiscState.JumpBugBuffer and moving and jumpHeld and grounded then
-        hum.Jump = true
+
+    -- Edge Jump: when ground support is lost while the jump key is held,
+    -- apply a normal jump impulse immediately rather than setting Jump while airborne.
+    if MiscState.EdgeJump and wasGrounded and not grounded and moving and jumpHeld then
+        applyJump(root, hum, 0)
     end
+
+    -- Jump Bug: buffer a jump shortly before landing while descending.
+    if MiscState.JumpBug and MiscState.JumpBugBuffer and moving and jumpHeld and not grounded
+        and root.AssemblyLinearVelocity.Y < -1 and (os.clock() - lastJumpBugAt) > 0.18 then
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = {LocalPlayer.Character}
+        local hit = Workspace:Raycast(root.Position, Vector3.new(0, -3.2, 0), params)
+        if hit then
+            lastJumpBugAt = os.clock()
+            applyJump(root, hum, 0)
+        end
+    end
+
     if MiscState.AutoStrafe and not grounded and moving then
         local camera = Workspace.CurrentCamera
         if camera then
@@ -2489,13 +2579,11 @@ RunService.Heartbeat:Connect(function()
             end
         end
     end
-    if MiscState.EdgeJump and wasGrounded and not grounded and moving and jumpHeld then
-        hum.Jump = true
-    end
+
     if MiscState.LongJump and jumpHeld and grounded and moving and (os.clock() - lastJumpAt) > 0.35 then
         hum.UseJumpPower = true
         hum.JumpPower = MiscState.LongJumpPower
-        hum.Jump = true
+        applyJump(root, hum, 0)
         lastJumpAt = os.clock()
     elseif not MiscState.LongJump and hum.JumpPower == MiscState.LongJumpPower then
         hum.JumpPower = State.HighJumpEnabled and State.JumpPower or miscOriginal.JumpPower
