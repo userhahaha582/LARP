@@ -1846,6 +1846,13 @@ local EdgeJumpMod = Misc:CreateModule("Edge Jump", function(on)
     MiscState.EdgeJump = on
 end)
 
+local JumpBugMod = Misc:CreateModule("Jump Bug", function(on)
+    MiscState.JumpBug = on
+end)
+JumpBugMod:AddCheckbox("Buffer jump on landing", true, function(on)
+    MiscState.JumpBugBuffer = on
+end)
+
 local LongJumpMod = Misc:CreateModule("Long Jump", function(on)
     MiscState.LongJump = on
 end)
@@ -2051,6 +2058,9 @@ RunService.Heartbeat:Connect(function()
     local jumpHeld = UserInputService:IsKeyDown(Enum.KeyCode.Space)
 
     if MiscState.BunnyHop and moving and jumpHeld and grounded then
+        hum.Jump = true
+    end
+    if MiscState.JumpBug and MiscState.JumpBugBuffer and moving and jumpHeld and grounded then
         hum.Jump = true
     end
     if MiscState.AutoStrafe and not grounded and moving then
