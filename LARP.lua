@@ -1550,6 +1550,7 @@ function Library:CreateCategory(title, badge)
 			["Bunny Hop"] = "Hold Space while moving. Each clean landing jump adds horizontal momentum up to the configured speed cap.",
 			["Auto Strafe"] = "Adds directional air steering while moving in the air. Strafe mode selects the input source.",
 			["Edge Jump"] = "Applies a jump impulse when ground support is lost while moving and holding Space. Timing depends on frame rate and the floor geometry.",
+            ["Edge Bug"] = "Detects a near-edge landing using ground probes and softens the final downward velocity. This is a local assist; server-side physics or fall-damage rules may override it.",
 			["Jump Bug"] = "While falling, holding Space triggers a buffered jump when the ground is detected within a short distance below the character.",
 			["Long Jump"] = "Uses the configured jump power for a stronger takeoff while moving.",
 			["Fast Walk"] = "Sets the local walking speed to the selected faster value. It conflicts with Slow Walk, which is automatically disabled.",
@@ -2326,6 +2327,13 @@ local EdgeJumpMod = Misc:CreateModule("Edge Jump", function(on)
     MiscState.EdgeJump = on
 end)
 
+local EdgeBugMod = Misc:CreateModule("Edge Bug", function(on)
+    MiscState.EdgeBug = on
+end)
+EdgeBugMod:AddCheckbox("Edge landing assist", true, function(on)
+    MiscState.EdgeBugAssist = on
+end)
+
 local JumpBugMod = Misc:CreateModule("Jump Bug", function(on)
     MiscState.JumpBug = on
 end)
@@ -2558,6 +2566,35 @@ RunService.Heartbeat:Connect(function(dt)
     -- apply a normal jump impulse immediately rather than setting Jump while airborne.
     if MiscState.EdgeJump and wasGrounded and not grounded and moving and jumpHeld then
         applyJump(root, hum, 0)
+    end
+
+    -- Edge Bug: detect a near-edge landing (center supported, outer probes unsupported)
+    -- and soften the final downward velocity in this local character controller.
+    if MiscState.EdgeBug and MiscState.EdgeBugAssist and not grounded and root.AssemblyLinearVelocity.Y < -2 then
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = {LocalPlayer.Character}
+        local origin = root.Position
+        local down = Vector3.new(0, -2.0, 0)
+        local centerHit = Workspace:Raycast(origin, down, params)
+        if centerHit then
+            local right = root.CFrame.RightVector * 1.35
+            local forward = root.CFrame.LookVector * 1.35
+            local probes = {
+                Workspace:Raycast(origin + right, down, params),
+                Workspace:Raycast(origin - right, down, params),
+                Workspace:Raycast(origin + forward, down, params),
+                Workspace:Raycast(origin - forward, down, params),
+            }
+            local supported = 0
+            for _, hit in ipairs(probes) do
+                if hit then supported += 1 end
+            end
+            if supported > 0 and supported < 4 and (origin - centerHit.Position).Magnitude < 2.0 then
+                local velocity = root.AssemblyLinearVelocity
+                root.AssemblyLinearVelocity = Vector3.new(velocity.X, math.max(velocity.Y, -1), velocity.Z)
+            end
+        end
     end
 
     -- Jump Bug: buffer a jump shortly before landing while descending.
