@@ -5,7 +5,6 @@
 -- or execute remote code and does not transmit login fields.
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
@@ -271,24 +270,42 @@ rightExit.MouseButton1Click:Connect(closeLoader)
 
 loadBtn.MouseButton1Click:Connect(function()
     loadBtn.Text = "Loading..."
-    setStatus("Loading GameSenseModule from ReplicatedStorage...", C.accent)
+    setStatus("Downloading LARP.lua from your GitHub repository...", C.accent)
 
-    local module = ReplicatedStorage:FindFirstChild("GameSenseModule")
-    if not module or not module:IsA("ModuleScript") then
+    local sourceUrl = "https://raw.githubusercontent.com/userhahaha582/LARP/main/LARP.lua"
+
+    if type(loadstring) ~= "function" then
         loadBtn.Text = "Load"
         setStatus(
-            "Load failed\nGameSenseModule was not found.\nAdd your trusted ModuleScript to ReplicatedStorage.",
+            "Load failed\nloadstring is not available in this environment.\nRun this loader only in an environment you control that supports loadstring.",
             C.red
         )
         return
     end
 
-    local ok, result = pcall(require, module)
+    local fetchOk, source = pcall(function()
+        return game:HttpGet(sourceUrl)
+    end)
+
+    if not fetchOk or type(source) ~= "string" or source == "" then
+        loadBtn.Text = "Load"
+        setStatus("Load failed\nCould not download LARP.lua.\nCheck the GitHub URL and network access.", C.red)
+        return
+    end
+
+    local compileOk, chunk = pcall(loadstring, source)
+    if not compileOk or type(chunk) ~= "function" then
+        loadBtn.Text = "Load"
+        setStatus("Load failed\nCould not compile LARP.lua:\n" .. tostring(chunk), C.red)
+        return
+    end
+
+    local runOk, runError = pcall(chunk)
     loadBtn.Text = "Load"
-    if ok then
-        setStatus("Connected\nGameSenseModule loaded successfully.", C.green)
+    if runOk then
+        setStatus("Connected\nLARP.lua started successfully.", C.green)
     else
-        setStatus("Load failed\n" .. tostring(result), C.red)
+        setStatus("Load failed\n" .. tostring(runError), C.red)
     end
 end)
 
