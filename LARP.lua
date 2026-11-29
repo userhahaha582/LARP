@@ -486,6 +486,8 @@ local State = {
 	ESPBoxes = true,
 	ESPNames = true,
 	ESPHealth = true,
+	ESPDistance = true,
+	NightModeEnabled = false,
 	CrosshairEnabled = false,
 	CrosshairSize = 8,
 	AntiAimEnabled = false,
@@ -770,10 +772,16 @@ local function updateESPPlayer(plr)
 	bundle.Highlight.Enabled = State.ESPBoxes
 	bundle.Highlight.FillColor = Theme.Primary
 	bundle.Highlight.OutlineColor = Theme.Secondary
-	bundle.Billboard.Enabled = State.ESPNames or State.ESPHealth
+	local camera = Workspace.CurrentCamera
+	local distanceText = ""
+	if State.ESPDistance and camera then
+		local rootPart = char:FindFirstChild("HumanoidRootPart")
+		if rootPart then distanceText = "  [" .. math.floor((camera.CFrame.Position - rootPart.Position).Magnitude) .. "m]" end
+	end
+	bundle.Billboard.Enabled = State.ESPNames or State.ESPHealth or State.ESPDistance
 	local healthText = State.ESPHealth and ("  " .. math.floor(hum.Health) .. "/" .. math.floor(hum.MaxHealth)) or ""
-	bundle.Label.Visible = State.ESPNames or State.ESPHealth
-	bundle.Label.Text = (State.ESPNames and plr.DisplayName or "") .. healthText
+	bundle.Label.Visible = State.ESPNames or State.ESPHealth or State.ESPDistance
+	bundle.Label.Text = (State.ESPNames and plr.DisplayName or "") .. healthText .. distanceText
 	bundle.Label.TextColor3 = Theme.Text
 end
 
@@ -1602,6 +1610,7 @@ end
 local Combat = Library:CreateCategory("Combat", "PVP")
 local Movement = Library:CreateCategory("Movement", "MOVE")
 local Visuals = Library:CreateCategory("Visuals", "GFX")
+local Misc = Library:CreateCategory("Misc", "UTIL")
 
 local AimLock = Combat:CreateModule("AimLock", function(enabled)
 	State.AimLockEnabled = enabled
@@ -1660,6 +1669,29 @@ end)
 ESPMod:AddCheckbox("Highlight players", State.ESPBoxes, function(v) State.ESPBoxes = v end)
 ESPMod:AddCheckbox("Player names", State.ESPNames, function(v) State.ESPNames = v end)
 ESPMod:AddCheckbox("Health display", State.ESPHealth, function(v) State.ESPHealth = v end)
+ESPMod:AddCheckbox("Distance", State.ESPDistance, function(v) State.ESPDistance = v end)
+
+local NightModeMod = Visuals:CreateModule("Night Mode", function(enabled)
+	State.NightModeEnabled = enabled
+	if enabled then
+		Lighting.Brightness = 1
+		Lighting.ClockTime = 0
+		Lighting.GlobalShadows = false
+		Lighting.Ambient = Color3.fromRGB(65, 65, 85)
+	else
+		Lighting.Brightness = savedLighting.Brightness
+		Lighting.GlobalShadows = savedLighting.GlobalShadows
+		Lighting.Ambient = savedLighting.Ambient
+	end
+end)
+
+local FovChangerMod = Misc:CreateModule("FOV Changer", function(enabled)
+	State.CustomFovEnabled = enabled
+	if not enabled and Workspace.CurrentCamera then Workspace.CurrentCamera.FieldOfView = State.DefaultFOV end
+end)
+FovChangerMod:AddSlider("Field of View", 40, 120, State.CustomFOV, function(value)
+	State.CustomFOV = value
+end)
 
 local CrosshairMod = Visuals:CreateModule("Crosshair", function(enabled)
 	State.CrosshairEnabled = enabled
