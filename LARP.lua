@@ -1725,6 +1725,180 @@ JumpMod:AddSlider("JumpPower", 50, 200, State.JumpPower, function(val)
 	State.JumpPower = val
 end)
 
+-- LARP_MOVEMENT_PACK_V1
+-- Extra local movement controls for the player's own experience.
+local MoveExtra = {
+    Sprint = false,
+    Crouch = false,
+    Dash = false,
+    DoubleJump = false,
+    AirControl = false,
+    LandingAssist = false,
+    SprintSpeed = 24,
+    CrouchSpeed = 8,
+    DashPower = 62,
+    AirControlPower = 0.35,
+    DoubleJumpPower = 48,
+}
+local extraOriginal = {HipHeight = nil, WalkSpeed = 16, JumpPower = 50}
+local function extraHumanoid()
+    local character = LocalPlayer.Character
+    return character and character:FindFirstChildOfClass("Humanoid")
+end
+local function extraRoot()
+    local character = LocalPlayer.Character
+    return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local SprintMod = Movement:CreateModule("Sprint", function(on)
+    MoveExtra.Sprint = on
+    if on then MoveExtra.Crouch = false end
+end)
+SprintMod:AddSlider("Sprint speed", 16, 32, MoveExtra.SprintSpeed, function(v)
+    MoveExtra.SprintSpeed = v
+end)
+SprintMod:AddMode("Sprint key", {"LeftShift", "RightShift"}, function(v)
+    MoveExtra.SprintKey = v == "LeftShift" and Enum.KeyCode.LeftShift or Enum.KeyCode.RightShift
+end)
+MoveExtra.SprintKey = Enum.KeyCode.LeftShift
+
+local CrouchMod = Movement:CreateModule("Crouch", function(on)
+    MoveExtra.Crouch = on
+    if on then MoveExtra.Sprint = false end
+    local hum = extraHumanoid()
+    if hum and not on and extraOriginal.HipHeight then
+        hum.HipHeight = extraOriginal.HipHeight
+    end
+end)
+CrouchMod:AddSlider("Crouch speed", 4, 16, MoveExtra.CrouchSpeed, function(v)
+    MoveExtra.CrouchSpeed = v
+end)
+
+local DashMod = Movement:CreateModule("Dash", function(on)
+    MoveExtra.Dash = on
+end)
+DashMod:AddSlider("Dash power", 30, 100, MoveExtra.DashPower, function(v)
+    MoveExtra.DashPower = v
+end)
+DashMod:AddMode("Dash key", {"Q", "E"}, function(v)
+    MoveExtra.DashKey = v == "E" and Enum.KeyCode.E or Enum.KeyCode.Q
+end)
+MoveExtra.DashKey = Enum.KeyCode.Q
+
+local DoubleJumpMod = Movement:CreateModule("Double Jump", function(on)
+    MoveExtra.DoubleJump = on
+end)
+DoubleJumpMod:AddSlider("Extra jump power", 30, 80, MoveExtra.DoubleJumpPower, function(v)
+    MoveExtra.DoubleJumpPower = v
+end)
+
+local AirControlMod = Movement:CreateModule("Air Control", function(on)
+    MoveExtra.AirControl = on
+end)
+AirControlMod:AddSlider("Control strength", 0.05, 1, MoveExtra.AirControlPower, function(v)
+    MoveExtra.AirControlPower = v
+end)
+
+local LandingMod = Movement:CreateModule("Landing Assist", function(on)
+    MoveExtra.LandingAssist = on
+end)
+
+local canDoubleJump = false
+local hasDoubleJumped = false
+local lastDash = 0
+local sprintHeld = false
+local function bindExtraCharacter(character)
+    local hum = character:WaitForChild("Humanoid", 5)
+    if not hum then return end
+    extraOriginal.HipHeight = hum.HipHeight
+    extraOriginal.WalkSpeed = hum.WalkSpeed
+    extraOriginal.JumpPower = hum.JumpPower
+    canDoubleJump = false
+    hasDoubleJumped = false
+    hum.StateChanged:Connect(function(_, newState)
+        if newState == Enum.HumanoidStateType.Landed or newState == Enum.HumanoidStateType.Running then
+            canDoubleJump = true
+            hasDoubleJumped = false
+        elseif newState == Enum.HumanoidStateType.Freefall then
+            canDoubleJump = true
+        end
+    end)
+end
+if LocalPlayer.Character then task.spawn(bindExtraCharacter, LocalPlayer.Character) end
+LocalPlayer.CharacterAdded:Connect(bindExtraCharacter)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == MoveExtra.SprintKey then sprintHeld = true end
+    if MoveExtra.Dash and input.KeyCode == MoveExtra.DashKey and (os.clock() - lastDash) > 0.8 then
+        local hum, root = extraHumanoid(), extraRoot()
+        if hum and root then
+            local camera = Workspace.CurrentCamera
+            local direction = hum.MoveDirection
+            if direction.Magnitude < 0.05 and camera then direction = camera.CFrame.LookVector end
+            direction = Vector3.new(direction.X, 0, direction.Z)
+            if direction.Magnitude > 0 then
+                root.AssemblyLinearVelocity = Vector3.new(direction.Unit.X * MoveExtra.DashPower, root.AssemblyLinearVelocity.Y, direction.Unit.Z * MoveExtra.DashPower)
+                lastDash = os.clock()
+            end
+        end
+    end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if input.KeyCode == MoveExtra.SprintKey then sprintHeld = false end
+end)
+
+UserInputService.JumpRequest:Connect(function()
+    if not MoveExtra.DoubleJump or not canDoubleJump or hasDoubleJumped then return end
+    local hum, root = extraHumanoid(), extraRoot()
+    if hum and root and hum.FloorMaterial == Enum.Material.Air then
+        hasDoubleJumped = true
+        canDoubleJump = false
+        local current = root.AssemblyLinearVelocity
+        root.AssemblyLinearVelocity = Vector3.new(current.X, MoveExtra.DoubleJumpPower, current.Z)
+        hum:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    local hum, root = extraHumanoid(), extraRoot()
+    if not hum or not root then return end
+    if not extraOriginal.HipHeight then extraOriginal.HipHeight = hum.HipHeight end
+
+    if MoveExtra.Crouch then
+        hum.WalkSpeed = MoveExtra.CrouchSpeed
+        hum.HipHeight = math.max(0, extraOriginal.HipHeight - 1)
+    elseif MoveExtra.Sprint and sprintHeld then
+        hum.WalkSpeed = MoveExtra.SprintSpeed
+        hum.HipHeight = extraOriginal.HipHeight
+    elseif not State.SpeedEnabled and not MiscState.FastWalk and not MiscState.SlowWalk then
+        hum.WalkSpeed = extraOriginal.WalkSpeed
+        hum.HipHeight = extraOriginal.HipHeight
+    end
+
+    if MoveExtra.AirControl and hum.FloorMaterial == Enum.Material.Air then
+        local move = hum.MoveDirection
+        if move.Magnitude > 0 then
+            local velocity = root.AssemblyLinearVelocity
+            local target = Vector3.new(move.X, 0, move.Z) * (MoveExtra.Sprint and MoveExtra.SprintSpeed or hum.WalkSpeed)
+            local blend = math.clamp(MoveExtra.AirControlPower, 0, 1)
+            root.AssemblyLinearVelocity = Vector3.new(
+                velocity.X + (target.X - velocity.X) * blend * 0.08,
+                velocity.Y,
+                velocity.Z + (target.Z - velocity.Z) * blend * 0.08
+            )
+        end
+    end
+
+    if MoveExtra.LandingAssist and hum.FloorMaterial ~= Enum.Material.Air then
+        local velocity = root.AssemblyLinearVelocity
+        if velocity.Y < -45 then
+            root.AssemblyLinearVelocity = Vector3.new(velocity.X, -12, velocity.Z)
+        end
+    end
+end)
+
+
 local FovMod = Visuals:CreateModule("CustomFOV", function(enabled)
 	State.CustomFovEnabled = enabled
 	local cam = Workspace.CurrentCamera
