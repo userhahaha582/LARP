@@ -1,245 +1,330 @@
---[[
-    GAMESENSE LOADER
-    Purple Edition
-    Version 1.0
-
-    Main script hosted on GitHub:
-    https://raw.githubusercontent.com/userhahaha582/LARP/refs/heads/main/LARP.lua
-]]
-
-local SCRIPT_URL = "https://raw.githubusercontent.com/userhahaha582/LARP/refs/heads/main/LARP.lua"
+-- GameSense Loader UI
+-- Dark two-panel layout inspired by the supplied reference.
+-- Safe Studio integration: place your own trusted ModuleScript named
+-- "GameSenseModule" in ReplicatedStorage. This loader does not download
+-- or execute remote code and does not transmit login fields.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
-local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
+local playerGui = player:WaitForChild("PlayerGui")
 
--- Remove an older copy of the loader
-pcall(function()
-    local old = guiParent:FindFirstChild("GAMESENSE_LOADER")
-    if old then old:Destroy() end
-end)
+local old = playerGui:FindFirstChild("GameSenseLoader")
+if old then old:Destroy() end
+
+local C = {
+    bg = Color3.fromRGB(17, 18, 20),
+    panel = Color3.fromRGB(23, 24, 27),
+    inset = Color3.fromRGB(13, 14, 16),
+    border = Color3.fromRGB(55, 57, 62),
+    text = Color3.fromRGB(225, 227, 231),
+    muted = Color3.fromRGB(137, 141, 149),
+    accent = Color3.fromRGB(196, 170, 52),
+    green = Color3.fromRGB(117, 190, 83),
+    red = Color3.fromRGB(205, 91, 91),
+}
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "GAMESENSE_LOADER"
+gui.Name = "GameSenseLoader"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = guiParent
+gui.Parent = playerGui
 
-local main = Instance.new("Frame")
-main.Name = "Main"
-main.Size = UDim2.fromOffset(330, 225)
-main.Position = UDim2.new(0.5, -165, 0.5, -112)
-main.BackgroundColor3 = Color3.fromRGB(20, 15, 30)
-main.BorderSizePixel = 0
-main.Parent = gui
+local function make(class, props, parent)
+    local obj = Instance.new(class)
+    for k, v in pairs(props or {}) do obj[k] = v end
+    obj.Parent = parent
+    return obj
+end
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 13)
-corner.Parent = main
+local function corner(parent, radius)
+    make("UICorner", {CornerRadius = UDim.new(0, radius or 3)}, parent)
+end
 
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(155, 80, 255)
-stroke.Thickness = 1.7
-stroke.Parent = main
+local function stroke(parent, color, transparency)
+    make("UIStroke", {
+        Color = color or C.border,
+        Thickness = 1,
+        Transparency = transparency or 0,
+    }, parent)
+end
 
-local gradient = Instance.new("UIGradient")
-gradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(31, 21, 47)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 13, 26))
-})
-gradient.Rotation = 90
-gradient.Parent = main
+local function label(parent, text, size, pos, fontSize, color, bold)
+    return make("TextLabel", {
+        BackgroundTransparency = 1,
+        Text = text,
+        Size = size,
+        Position = pos,
+        Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham,
+        TextSize = fontSize or 11,
+        TextColor3 = color or C.text,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
+    }, parent)
+end
 
-local header = Instance.new("TextLabel")
-header.Size = UDim2.new(1, -55, 0, 48)
-header.Position = UDim2.fromOffset(18, 8)
-header.BackgroundTransparency = 1
-header.Text = "GAMESENSE"
-header.TextColor3 = Color3.fromRGB(198, 145, 255)
-header.Font = Enum.Font.GothamBold
-header.TextSize = 25
-header.TextXAlignment = Enum.TextXAlignment.Left
-header.Parent = main
+local function button(parent, text, pos, size)
+    local b = make("TextButton", {
+        Text = text,
+        Position = pos,
+        Size = size,
+        BackgroundColor3 = Color3.fromRGB(31, 32, 35),
+        BorderSizePixel = 0,
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        TextColor3 = C.text,
+        AutoButtonColor = false,
+    }, parent)
+    corner(b, 2)
+    stroke(b, Color3.fromRGB(67, 69, 74), 0.25)
+    b.MouseEnter:Connect(function()
+        TweenService:Create(b, TweenInfo.new(0.12), {
+            BackgroundColor3 = Color3.fromRGB(43, 44, 48)
+        }):Play()
+    end)
+    b.MouseLeave:Connect(function()
+        TweenService:Create(b, TweenInfo.new(0.12), {
+            BackgroundColor3 = Color3.fromRGB(31, 32, 35)
+        }):Play()
+    end)
+    return b
+end
 
-local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(30, 30)
-close.Position = UDim2.new(1, -40, 0, 12)
-close.BackgroundColor3 = Color3.fromRGB(55, 35, 70)
-close.Text = "×"
-close.TextColor3 = Color3.fromRGB(230, 215, 245)
-close.Font = Enum.Font.GothamBold
-close.TextSize = 21
-close.AutoButtonColor = false
-close.Parent = main
-Instance.new("UICorner", close).CornerRadius = UDim.new(0, 8)
+local root = make("Frame", {
+    Name = "Window",
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(850, 360),
+    BackgroundColor3 = C.bg,
+    BorderSizePixel = 0,
+}, gui)
+corner(root, 3)
+stroke(root, Color3.fromRGB(68, 70, 75), 0.1)
 
-local subtitle = Instance.new("TextLabel")
-subtitle.Position = UDim2.fromOffset(19, 53)
-subtitle.Size = UDim2.new(1, -38, 0, 20)
-subtitle.BackgroundTransparency = 1
-subtitle.Text = "ADVANCED SCRIPT LOADER  •  v1.0"
-subtitle.TextColor3 = Color3.fromRGB(151, 132, 170)
-subtitle.Font = Enum.Font.Gotham
-subtitle.TextSize = 10
-subtitle.TextXAlignment = Enum.TextXAlignment.Left
-subtitle.Parent = main
+local scale = make("UIScale", {Scale = 1}, root)
+local function updateScale()
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local v = cam.ViewportSize
+    scale.Scale = math.clamp(math.min(v.X / 900, v.Y / 410), 0.55, 1)
+end
+updateScale()
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+end
 
-local divider = Instance.new("Frame")
-divider.Position = UDim2.fromOffset(18, 82)
-divider.Size = UDim2.new(1, -36, 0, 1)
-divider.BackgroundColor3 = Color3.fromRGB(83, 58, 105)
-divider.BorderSizePixel = 0
-divider.Parent = main
+-- Left login / branding panel
+local left = make("Frame", {
+    Position = UDim2.fromOffset(0, 0),
+    Size = UDim2.new(0, 310, 1, 0),
+    BackgroundColor3 = Color3.fromRGB(20, 21, 23),
+    BorderSizePixel = 0,
+}, root)
 
-local status = Instance.new("TextLabel")
-status.Position = UDim2.fromOffset(19, 96)
-status.Size = UDim2.new(1, -38, 0, 22)
-status.BackgroundTransparency = 1
-status.Text = "Status: Ready"
-status.TextColor3 = Color3.fromRGB(194, 180, 210)
-status.Font = Enum.Font.Gotham
-status.TextSize = 12
-status.TextXAlignment = Enum.TextXAlignment.Left
-status.Parent = main
+local loginBox = make("Frame", {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0.5, 0, 0.52, 0),
+    Size = UDim2.new(1, -42, 0, 230),
+    BackgroundColor3 = C.inset,
+    BorderSizePixel = 0,
+}, left)
+corner(loginBox, 2)
+stroke(loginBox, Color3.fromRGB(64, 66, 70), 0.15)
 
-local loadButton = Instance.new("TextButton")
-loadButton.Position = UDim2.fromOffset(19, 137)
-loadButton.Size = UDim2.new(1, -38, 0, 43)
-loadButton.BackgroundColor3 = Color3.fromRGB(117, 55, 184)
-loadButton.Text = "LOAD"
-loadButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-loadButton.Font = Enum.Font.GothamBold
-loadButton.TextSize = 15
-loadButton.AutoButtonColor = false
-loadButton.Parent = main
-Instance.new("UICorner", loadButton).CornerRadius = UDim.new(0, 9)
+local accentLine = make("Frame", {
+    Position = UDim2.fromOffset(3, 3),
+    Size = UDim2.new(1, -6, 0, 2),
+    BackgroundColor3 = C.accent,
+    BorderSizePixel = 0,
+}, loginBox)
 
-local footer = Instance.new("TextLabel")
-footer.Position = UDim2.fromOffset(18, 188)
-footer.Size = UDim2.new(1, -36, 0, 18)
-footer.BackgroundTransparency = 1
-footer.Text = "github.com/userhahaha582/LARP"
-footer.TextColor3 = Color3.fromRGB(125, 108, 143)
-footer.Font = Enum.Font.Gotham
-footer.TextSize = 9
-footer.Parent = main
+label(loginBox, "GAMESENSE", UDim2.new(1, -30, 0, 24), UDim2.fromOffset(15, 24), 14, C.text, true)
+label(loginBox, "CLIENT LOADER", UDim2.new(1, -30, 0, 16), UDim2.fromOffset(15, 48), 9, C.muted, false)
 
--- Drag the loader by its header area
-local dragging = false
-local dragInput
-local dragStart
-local startPosition
+local username = make("TextBox", {
+    Position = UDim2.new(0.5, -82, 0, 92),
+    Size = UDim2.fromOffset(164, 24),
+    BackgroundColor3 = Color3.fromRGB(35, 36, 39),
+    BorderSizePixel = 0,
+    Text = "",
+    PlaceholderText = "Username (optional)",
+    PlaceholderColor3 = C.muted,
+    TextColor3 = C.text,
+    Font = Enum.Font.Gotham,
+    TextSize = 10,
+    ClearTextOnFocus = false,
+}, loginBox)
+corner(username, 2)
+stroke(username, C.border, 0.35)
 
-header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
+local accessKey = make("TextBox", {
+    Position = UDim2.new(0.5, -82, 0, 123),
+    Size = UDim2.fromOffset(164, 24),
+    BackgroundColor3 = Color3.fromRGB(35, 36, 39),
+    BorderSizePixel = 0,
+    Text = "",
+    PlaceholderText = "Access key (not verified)",
+    PlaceholderColor3 = C.muted,
+    TextColor3 = C.text,
+    Font = Enum.Font.Gotham,
+    TextSize = 10,
+    ClearTextOnFocus = false,
+}, loginBox)
+corner(accessKey, 2)
+stroke(accessKey, C.border, 0.35)
+
+local loginBtn = button(loginBox, "Login", UDim2.new(0.5, -82, 0, 161), UDim2.fromOffset(164, 25))
+local leftExit = button(loginBox, "Exit", UDim2.new(0.5, -82, 0, 192), UDim2.fromOffset(164, 25))
+
+-- Right content
+local right = make("Frame", {
+    Position = UDim2.fromOffset(310, 0),
+    Size = UDim2.new(1, -310, 1, 0),
+    BackgroundColor3 = C.bg,
+    BorderSizePixel = 0,
+}, root)
+
+local options = make("Frame", {
+    Position = UDim2.fromOffset(14, 12),
+    Size = UDim2.new(1, -28, 0, 132),
+    BackgroundColor3 = C.panel,
+    BorderSizePixel = 0,
+}, right)
+corner(options, 2)
+stroke(options, C.border, 0.15)
+label(options, "Options", UDim2.new(1, -18, 0, 18), UDim2.fromOffset(12, 4), 10, C.text, false)
+
+local gameTile = make("Frame", {
+    Position = UDim2.fromOffset(10, 25),
+    Size = UDim2.new(1, -120, 1, -35),
+    BackgroundColor3 = Color3.fromRGB(16, 17, 19),
+    BorderSizePixel = 0,
+}, options)
+corner(gameTile, 2)
+stroke(gameTile, Color3.fromRGB(48, 50, 54), 0.35)
+
+local icon = make("Frame", {
+    Position = UDim2.fromOffset(10, 10),
+    Size = UDim2.fromOffset(30, 30),
+    BackgroundColor3 = Color3.fromRGB(50, 48, 35),
+    BorderSizePixel = 0,
+}, gameTile)
+corner(icon, 2)
+label(icon, "GS", UDim2.fromScale(1, 1), UDim2.fromOffset(0, 0), 12, C.accent, true)
+
+label(gameTile, "GameSense", UDim2.new(1, -52, 0, 18), UDim2.fromOffset(48, 8), 11, C.text, true)
+label(gameTile, "Client interface  •  Local build", UDim2.new(1, -52, 0, 16), UDim2.fromOffset(48, 26), 9, C.muted, false)
+
+local loadBtn = button(options, "Load", UDim2.new(1, -102, 0, 27), UDim2.fromOffset(90, 34))
+local rightExit = button(options, "Exit", UDim2.new(1, -102, 0, 69), UDim2.fromOffset(90, 34))
+
+local status = make("Frame", {
+    Position = UDim2.fromOffset(14, 154),
+    Size = UDim2.new(1, -28, 1, -166),
+    BackgroundColor3 = C.panel,
+    BorderSizePixel = 0,
+}, right)
+corner(status, 2)
+stroke(status, C.border, 0.15)
+label(status, "Status", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(12, 4), 10, C.text, false)
+
+local statusArea = make("Frame", {
+    Position = UDim2.fromOffset(9, 25),
+    Size = UDim2.new(1, -18, 1, -34),
+    BackgroundColor3 = Color3.fromRGB(15, 16, 18),
+    BorderSizePixel = 0,
+}, status)
+corner(statusArea, 2)
+
+local statusText = make("TextLabel", {
+    Position = UDim2.fromOffset(9, 7),
+    Size = UDim2.new(1, -18, 1, -14),
+    BackgroundTransparency = 1,
+    Font = Enum.Font.Code,
+    TextSize = 10,
+    TextColor3 = C.text,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextYAlignment = Enum.TextYAlignment.Top,
+    TextWrapped = true,
+    Text = "Connected\nWelcome back.\nGameSense client is ready.\n\nWaiting for user action...",
+}, statusArea)
+
+local function setStatus(message, color)
+    statusText.Text = message
+    statusText.TextColor3 = color or C.text
+end
+
+loginBtn.MouseButton1Click:Connect(function()
+    -- This is a visual/demo login only; no credentials are sent or validated.
+    setStatus(
+        "Connected\nLogin form submitted locally.\nNo account or access key was verified.\n\nPress Load to start your trusted local module.",
+        C.green
+    )
+end)
+
+local function closeLoader()
+    gui:Destroy()
+end
+
+leftExit.MouseButton1Click:Connect(closeLoader)
+rightExit.MouseButton1Click:Connect(closeLoader)
+
+loadBtn.MouseButton1Click:Connect(function()
+    loadBtn.Text = "Loading..."
+    setStatus("Loading GameSenseModule from ReplicatedStorage...", C.accent)
+
+    local module = ReplicatedStorage:FindFirstChild("GameSenseModule")
+    if not module or not module:IsA("ModuleScript") then
+        loadBtn.Text = "Load"
+        setStatus(
+            "Load failed\nGameSenseModule was not found.\nAdd your trusted ModuleScript to ReplicatedStorage.",
+            C.red
+        )
+        return
+    end
+
+    local ok, result = pcall(require, module)
+    loadBtn.Text = "Load"
+    if ok then
+        setStatus("Connected\nGameSenseModule loaded successfully.", C.green)
+    else
+        setStatus("Load failed\n" .. tostring(result), C.red)
+    end
+end)
+
+-- Drag the window by its upper strip.
+local dragging, dragStart, startPos
+local dragZone = make("TextButton", {
+    Position = UDim2.fromOffset(0, 0),
+    Size = UDim2.new(1, 0, 0, 8),
+    BackgroundTransparency = 1,
+    Text = "",
+    AutoButtonColor = false,
+}, root)
+
+dragZone.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
         dragging = true
         dragStart = input.Position
-        startPosition = main.Position
-
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-            end
-        end)
+        startPos = root.Position
     end
 end)
 
-header.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
+dragZone.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
     end
 end)
 
-UserInputService.InputChanged:Connect(function(input)
-    if dragging and input == dragInput then
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
         local delta = input.Position - dragStart
-        main.Position = UDim2.new(
-            startPosition.X.Scale,
-            startPosition.X.Offset + delta.X,
-            startPosition.Y.Scale,
-            startPosition.Y.Offset + delta.Y
+        root.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
         )
     end
 end)
-
-local busy = false
-
-local function setStatus(message, color)
-    status.Text = "Status: " .. message
-    status.TextColor3 = color or Color3.fromRGB(194, 180, 210)
-end
-
-close.MouseButton1Click:Connect(function()
-    gui:Destroy()
-end)
-
-loadButton.MouseEnter:Connect(function()
-    if not busy then
-        TweenService:Create(loadButton, TweenInfo.new(0.15), {
-            BackgroundColor3 = Color3.fromRGB(145, 76, 215)
-        }):Play()
-    end
-end)
-
-loadButton.MouseLeave:Connect(function()
-    if not busy then
-        TweenService:Create(loadButton, TweenInfo.new(0.15), {
-            BackgroundColor3 = Color3.fromRGB(117, 55, 184)
-        }):Play()
-    end
-end)
-
-loadButton.MouseButton1Click:Connect(function()
-    if busy then return end
-    busy = true
-    loadButton.Text = "LOADING..."
-    loadButton.BackgroundColor3 = Color3.fromRGB(83, 52, 112)
-    setStatus("Downloading from GitHub...")
-
-    local requestOk, source = pcall(function()
-        return game:HttpGet(SCRIPT_URL)
-    end)
-
-    if not requestOk or type(source) ~= "string" or #source == 0 then
-        setStatus("Download failed — check URL/network", Color3.fromRGB(255, 115, 115))
-        loadButton.Text = "TRY AGAIN"
-        loadButton.BackgroundColor3 = Color3.fromRGB(117, 55, 184)
-        busy = false
-        return
-    end
-
-    setStatus("Compiling script...")
-    local compileOk, chunk = pcall(function()
-        return loadstring(source)
-    end)
-
-    if not compileOk or type(chunk) ~= "function" then
-        setStatus("Compile failed — check Lua source", Color3.fromRGB(255, 115, 115))
-        loadButton.Text = "TRY AGAIN"
-        loadButton.BackgroundColor3 = Color3.fromRGB(117, 55, 184)
-        busy = false
-        return
-    end
-
-    setStatus("Starting LARP.lua...", Color3.fromRGB(170, 235, 180))
-    gui:Destroy()
-
-    local runOk, runError = pcall(chunk)
-    if not runOk then
-        warn("[GAMESENSE] Main script error: " .. tostring(runError))
-    end
-end)
-
--- Entrance animation
-main.BackgroundTransparency = 1
-main.Size = UDim2.fromOffset(310, 210)
-
-TweenService:Create(main, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-    BackgroundTransparency = 0,
-    Size = UDim2.fromOffset(330, 225)
-}):Play()
