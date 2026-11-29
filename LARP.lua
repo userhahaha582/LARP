@@ -1782,3 +1782,310 @@ end)
 ThemeMod:AddMode("Preset", { "Violet", "Crimson" }, function(mode)
 	ApplyPreset(mode)
 end)
+
+
+-- LARP_MISC_EXPANSION_V1
+-- Реализуемые клиентские Misc-функции. Серверные данные этим кодом не подменяются.
+local MiscState = {
+    BunnyHop = false,
+    AutoStrafe = false,
+    EdgeJump = false,
+    LongJump = false,
+    FastWalk = false,
+    SlowWalk = false,
+    CustomSkybox = false,
+    Watermark = true,
+    EventLogger = false,
+    HitSound = false,
+    CustomMenu = false,
+    PresetManager = false,
+    Clantag = "LARP",
+    SkyboxId = "",
+    HitSoundId = "rbxassetid://",
+    FastSpeed = 24,
+    SlowSpeed = 8,
+    LongJumpPower = 62,
+}
+local miscOriginal = {
+    WalkSpeed = 16,
+    JumpPower = 50,
+    Sky = nil,
+    WatermarkVisible = Watermark.Visible,
+}
+local function miscHumanoid()
+    local char = LocalPlayer.Character
+    return char and char:FindFirstChildOfClass("Humanoid")
+end
+local function miscRoot()
+    local char = LocalPlayer.Character
+    return char and char:FindFirstChild("HumanoidRootPart")
+end
+local function logMisc(message)
+    if MiscState.EventLogger then
+        print("[LARP Event] " .. tostring(message))
+    end
+end
+
+local BunnyHopMod = Misc:CreateModule("Bunny Hop", function(on)
+    MiscState.BunnyHop = on
+    logMisc("Bunny Hop " .. (on and "enabled" or "disabled"))
+end)
+BunnyHopMod:AddCheckbox("Auto jump while moving", true, function(on)
+    MiscState.BunnyHopAssist = on
+end)
+
+local AutoStrafeMod = Misc:CreateModule("Auto Strafe", function(on)
+    MiscState.AutoStrafe = on
+    logMisc("Auto Strafe " .. (on and "enabled" or "disabled"))
+end)
+AutoStrafeMod:AddMode("Strafe mode", {"Camera", "Mouse"}, function(mode)
+    MiscState.StrafeMode = mode
+end)
+
+local EdgeJumpMod = Misc:CreateModule("Edge Jump", function(on)
+    MiscState.EdgeJump = on
+end)
+
+local LongJumpMod = Misc:CreateModule("Long Jump", function(on)
+    MiscState.LongJump = on
+end)
+LongJumpMod:AddSlider("Jump power", 50, 90, MiscState.LongJumpPower, function(value)
+    MiscState.LongJumpPower = value
+end)
+
+local FastWalkMod = Misc:CreateModule("Fast Walk", function(on)
+    MiscState.FastWalk = on
+    if on then MiscState.SlowWalk = false end
+    local hum = miscHumanoid()
+    if hum and not on and not MiscState.SlowWalk then hum.WalkSpeed = miscOriginal.WalkSpeed end
+end)
+FastWalkMod:AddSlider("Speed", 16, 32, MiscState.FastSpeed, function(value)
+    MiscState.FastSpeed = value
+end)
+
+local SlowWalkMod = Misc:CreateModule("Slow Walk", function(on)
+    MiscState.SlowWalk = on
+    if on then MiscState.FastWalk = false end
+    local hum = miscHumanoid()
+    if hum and not on and not MiscState.FastWalk then hum.WalkSpeed = miscOriginal.WalkSpeed end
+end)
+SlowWalkMod:AddSlider("Speed", 4, 16, MiscState.SlowSpeed, function(value)
+    MiscState.SlowSpeed = value
+end)
+
+local ClantagMod = Misc:CreateModule("Clantag Changer", function(on)
+    MiscState.ClantagEnabled = on
+    -- Roblox не предоставляет клиентскому скрипту API изменения настоящего клан-тега.
+    -- Значение используется только в локальной подписи Watermark.
+    logMisc("Local tag " .. (on and "enabled" or "disabled"))
+end)
+ClantagMod:AddTextInput("Local tag text", MiscState.Clantag, function(value)
+    MiscState.Clantag = value
+end)
+
+local SkyboxMod = Misc:CreateModule("Custom Skybox", function(on)
+    MiscState.CustomSkybox = on
+    if not on then
+        local sky = Lighting:FindFirstChildOfClass("Sky")
+        if sky and MiscState.OriginalSky then
+            for _, face in ipairs({"SkyboxBk","SkyboxDn","SkyboxFt","SkyboxLf","SkyboxRt","SkyboxUp"}) do
+                sky[face] = MiscState.OriginalSky[face]
+            end
+        end
+    end
+end)
+SkyboxMod:AddTextInput("Skybox asset ID", "", function(value)
+    MiscState.SkyboxId = value
+    local id = value:match("%d+")
+    if MiscState.CustomSkybox and id then
+        local sky = Lighting:FindFirstChildOfClass("Sky")
+        if not sky then
+            sky = Instance.new("Sky")
+            sky.Name = "LARP_CustomSky"
+            sky.Parent = Lighting
+            MiscState.CreatedSky = true
+        end
+        if not MiscState.OriginalSky then
+            MiscState.OriginalSky = {}
+            for _, face in ipairs({"SkyboxBk","SkyboxDn","SkyboxFt","SkyboxLf","SkyboxRt","SkyboxUp"}) do
+                MiscState.OriginalSky[face] = sky[face]
+            end
+        end
+        local asset = "rbxassetid://" .. id
+        for _, face in ipairs({"SkyboxBk","SkyboxDn","SkyboxFt","SkyboxLf","SkyboxRt","SkyboxUp"}) do sky[face] = asset end
+    end
+end)
+
+-- Viewmodel depends on the weapon model hierarchy supplied by the game.
+local CustomViewmodelMod = Misc:CreateModule("Custom Viewmodel", function(on)
+    MiscState.CustomViewmodel = on
+    logMisc("Custom Viewmodel requires a supported first-person weapon model")
+end)
+local ViewmodelChangerMod = Misc:CreateModule("Viewmodel Changer", function(on)
+    MiscState.ViewmodelChanger = on
+    logMisc("Viewmodel settings require the game's weapon/viewmodel controller")
+end)
+
+local KillSayMod = Misc:CreateModule("Kill Say", function(on)
+    MiscState.KillSay = on
+    logMisc("Kill Say toggle changed; connect it to your game's confirmed kill event")
+end)
+KillSayMod:AddTextInput("Message", "Nice shot!", function(value)
+    MiscState.KillSayText = value
+end)
+
+local NameStealerMod = Misc:CreateModule("Name Stealer", function(on)
+    MiscState.NameStealer = on
+    logMisc("Name Stealer is display-only; account identity is not changed")
+end)
+local RankRevealerMod = Misc:CreateModule("Rank Revealer", function(on)
+    MiscState.RankRevealer = on
+    logMisc("Rank Revealer needs a rank value exposed by the game")
+end)
+local InventoryChangerMod = Misc:CreateModule("Inventory Changer", function(on)
+    MiscState.InventoryChanger = on
+    logMisc("Inventory is server-authoritative and cannot be changed locally")
+end)
+
+local ConfigMod = Misc:CreateModule("Config System", function(on)
+    MiscState.ConfigSystem = on
+    logMisc("Config UI enabled; persistent file storage is not available in standard Roblox LocalScripts")
+end)
+local StreamProofMod = Misc:CreateModule("Stream Proof", function(on)
+    MiscState.StreamProof = on
+    logMisc("Stream Proof cannot guarantee exclusion from capture or streaming software")
+end)
+
+local WatermarkMod = Misc:CreateModule("Watermark", function(on)
+    MiscState.Watermark = on
+    Watermark.Visible = on
+end)
+WatermarkMod:AddTextInput("Watermark label", State.WatermarkName, function(value)
+    State.WatermarkName = value ~= "" and value or LocalPlayer.Name
+    WmBrand.Text = MiscState.ClantagEnabled and MiscState.Clantag or "LARP"
+end)
+
+local KeybindListMod = Misc:CreateModule("Keybind List", function(on)
+    MiscState.KeybindList = on
+    if MiscState.KeybindFrame then MiscState.KeybindFrame.Visible = on end
+end)
+local keybindFrame = Instance.new("Frame")
+keybindFrame.Name = "LARP_KeybindList"
+keybindFrame.Position = UDim2.new(1, -190, 0, 60)
+keybindFrame.Size = UDim2.fromOffset(172, 92)
+keybindFrame.BackgroundColor3 = Theme.Surface
+keybindFrame.BackgroundTransparency = 0.08
+keybindFrame.BorderSizePixel = 0
+keybindFrame.Visible = false
+keybindFrame.Parent = ScreenGui
+MiscState.KeybindFrame = keybindFrame
+local keybindCorner = Instance.new("UICorner")
+keybindCorner.CornerRadius = UDim.new(0, 6)
+keybindCorner.Parent = keybindFrame
+local keybindText = Instance.new("TextLabel")
+keybindText.Size = UDim2.new(1, -12, 1, -10)
+keybindText.Position = UDim2.fromOffset(6, 5)
+keybindText.BackgroundTransparency = 1
+keybindText.Font = Enum.Font.Gotham
+keybindText.TextSize = 11
+keybindText.TextXAlignment = Enum.TextXAlignment.Left
+keybindText.TextYAlignment = Enum.TextYAlignment.Top
+keybindText.TextColor3 = Theme.Text
+keybindText.Text = "LARP Keybinds\nRightShift — Menu\nModule binds — set in UI"
+keybindText.Parent = keybindFrame
+
+local EventLoggerMod = Misc:CreateModule("Event Logger", function(on)
+    MiscState.EventLogger = on
+    logMisc("Event Logger " .. (on and "enabled" or "disabled"))
+end)
+
+local HitSoundMod = Misc:CreateModule("Hit Sound", function(on)
+    MiscState.HitSound = on
+    logMisc("Hit Sound toggle changed; connect to confirmed hit event")
+end)
+HitSoundMod:AddTextInput("Sound asset ID", "rbxassetid://", function(value)
+    MiscState.HitSoundId = value
+end)
+
+local CustomMenuMod = Misc:CreateModule("Custom Menu", function(on)
+    MiscState.CustomMenu = on
+    MainContainer.BackgroundTransparency = on and 0.08 or 0
+    MainStroke.Transparency = on and 0.25 or 0
+end)
+CustomMenuMod:AddMode("Menu theme", {"Violet", "Cyber", "Crimson"}, function(mode)
+    ApplyPreset(mode)
+end)
+
+local PresetManagerMod = Misc:CreateModule("Preset Manager", function(on)
+    MiscState.PresetManager = on
+    logMisc("Preset Manager uses built-in visual themes")
+end)
+PresetManagerMod:AddMode("Load preset", {"Violet", "Cyber", "Crimson"}, function(mode)
+    ApplyPreset(mode)
+    State.CurrentTheme = mode
+end)
+
+-- Movement helpers run locally and restore the normal movement values when disabled.
+local wasGrounded = true
+local jumpWasHeld = false
+local lastJumpAt = 0
+RunService.Heartbeat:Connect(function()
+    local hum = miscHumanoid()
+    local root = miscRoot()
+    if not hum or not root then
+        wasGrounded = true
+        jumpWasHeld = false
+        return
+    end
+
+    if MiscState.FastWalk then
+        hum.WalkSpeed = MiscState.FastSpeed
+    elseif MiscState.SlowWalk then
+        hum.WalkSpeed = MiscState.SlowSpeed
+    elseif not State.SpeedEnabled then
+        hum.WalkSpeed = miscOriginal.WalkSpeed
+    end
+
+    local grounded = hum.FloorMaterial ~= Enum.Material.Air
+    local moving = hum.MoveDirection.Magnitude > 0.05
+    local jumpHeld = UserInputService:IsKeyDown(Enum.KeyCode.Space)
+
+    if MiscState.BunnyHop and moving and jumpHeld and grounded then
+        hum.Jump = true
+    end
+    if MiscState.AutoStrafe and not grounded and moving then
+        local camera = Workspace.CurrentCamera
+        if camera then
+            local side = UserInputService:GetMouseDelta().X
+            if math.abs(side) > 0.1 then
+                hum:Move(camera.CFrame.RightVector * math.sign(side), false)
+            end
+        end
+    end
+    if MiscState.EdgeJump and wasGrounded and not grounded and moving and jumpHeld then
+        hum.Jump = true
+    end
+    if MiscState.LongJump and jumpHeld and grounded and moving and (os.clock() - lastJumpAt) > 0.35 then
+        hum.UseJumpPower = true
+        hum.JumpPower = MiscState.LongJumpPower
+        hum.Jump = true
+        lastJumpAt = os.clock()
+    elseif not MiscState.LongJump and hum.JumpPower == MiscState.LongJumpPower then
+        hum.JumpPower = State.HighJumpEnabled and State.JumpPower or miscOriginal.JumpPower
+    end
+    wasGrounded = grounded
+    jumpWasHeld = jumpHeld
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    local hum = miscHumanoid()
+    if hum then
+        miscOriginal.WalkSpeed = hum.WalkSpeed
+        miscOriginal.JumpPower = hum.JumpPower
+    end
+end)
+
+if MiscState.ClantagEnabled then
+    WmBrand.Text = MiscState.Clantag
+end
