@@ -2575,7 +2575,7 @@ RunService.Heartbeat:Connect(function(dt)
         params.FilterType = Enum.RaycastFilterType.Exclude
         params.FilterDescendantsInstances = {LocalPlayer.Character}
         local origin = root.Position
-        local down = Vector3.new(0, -2.0, 0)
+        local down = Vector3.new(0, -3.8, 0)
         local centerHit = Workspace:Raycast(origin, down, params)
         if centerHit then
             local right = root.CFrame.RightVector * 1.35
@@ -2590,7 +2590,7 @@ RunService.Heartbeat:Connect(function(dt)
             for _, hit in ipairs(probes) do
                 if hit then supported += 1 end
             end
-            if supported > 0 and supported < 4 and (origin - centerHit.Position).Magnitude < 2.0 then
+            if supported > 0 and supported < 4 and (origin - centerHit.Position).Magnitude < 3.8 then
                 local velocity = root.AssemblyLinearVelocity
                 root.AssemblyLinearVelocity = Vector3.new(velocity.X, math.max(velocity.Y, -1), velocity.Z)
             end
@@ -2603,7 +2603,7 @@ RunService.Heartbeat:Connect(function(dt)
         local params = RaycastParams.new()
         params.FilterType = Enum.RaycastFilterType.Exclude
         params.FilterDescendantsInstances = {LocalPlayer.Character}
-        local hit = Workspace:Raycast(root.Position, Vector3.new(0, -3.2, 0), params)
+        local hit = Workspace:Raycast(root.Position, Vector3.new(0, -4.0, 0), params)
         if hit then
             lastJumpBugAt = os.clock()
             applyJump(root, hum, 0)
