@@ -474,6 +474,8 @@ local State = {
 	CurrentTheme = "Violet",
 
 	AimLockEnabled = false,
+	AimHoldRMB = true,
+	AimRMBHeld = false,
 	AimShowFOV = true,
 	AimFOVRadius = 140,
 	AimTargetPart = "Head", -- "Head", "HumanoidRootPart", "UpperTorso"
@@ -964,7 +966,8 @@ RunService.RenderStepped:Connect(function(dt)
 		if plr ~= LocalPlayer then updateESPPlayer(plr) end
 	end
 
-	if State.AimLockEnabled and cam then
+	local aimActivationReady = State.AimLockEnabled and (not State.AimHoldRMB or State.AimRMBHeld)
+	if aimActivationReady and cam then
 		local targetPart = getClosestAimTarget()
 		if targetPart then
 			local currentCF = cam.CFrame
@@ -1042,10 +1045,23 @@ local CategoryPages = {}
 local SelectCategory
 
 MainContainer.Visible = true
-UserInputService.InputBegan:Connect(function(input)
-	if input.KeyCode == Enum.KeyCode.RightShift then
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		State.AimRMBHeld = true
+	end
+	if not gameProcessed and input.KeyCode == Enum.KeyCode.RightShift then
 		MainContainer.Visible = not MainContainer.Visible
 	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		State.AimRMBHeld = false
+	end
+end)
+
+UserInputService.WindowFocusReleased:Connect(function()
+	State.AimRMBHeld = false
 end)
 
 local function MakeDraggable(topbar, object)
@@ -1587,6 +1603,10 @@ local Visuals = Library:CreateCategory("Visuals", "GFX")
 
 local AimLock = Combat:CreateModule("AimLock", function(enabled)
 	State.AimLockEnabled = enabled
+end)
+AimLock:AddCheckbox("Hold RMB", State.AimHoldRMB, function(val)
+	State.AimHoldRMB = val
+	if not val then State.AimRMBHeld = false end
 end)
 AimLock:AddCheckbox("Show FOV", State.AimShowFOV, function(val)
 	State.AimShowFOV = val
