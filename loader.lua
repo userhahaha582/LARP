@@ -253,7 +253,7 @@ local function setStatus(message, color)
     statusText.TextColor3 = color or C.text
 end
 
--- 15-second loading progress display.
+-- 5-second loading progress display.
 statusText.Size = UDim2.new(1, -18, 1, -43)
 local progressTrack = make("Frame", {
     Position = UDim2.new(0, 9, 1, -25),
@@ -293,7 +293,7 @@ loadBtn.MouseButton1Click:Connect(function()
     loadBtn.Text = "Loading 0%"
     progressFill.Size = UDim2.new(0, 0, 1, 0)
     progressPercent.Text = "0%"
-    setStatus("Starting 15-second loading sequence...\\nDownloading LARP.lua in parallel.", C.accent)
+    setStatus("Starting 5-second loading sequence...\\nDownloading LARP.lua in parallel.", C.accent)
 
     task.spawn(function()
         local sourceUrl = "https://raw.githubusercontent.com/userhahaha582/LARP/main/LARP.lua"
@@ -328,8 +328,8 @@ loadBtn.MouseButton1Click:Connect(function()
             result.done = true
         end)
 
-        -- The visual progress starts immediately and reaches 100% in 15 seconds.
-        local duration = 15
+        -- The visual progress starts immediately and reaches 100% in 5 seconds.
+        local duration = 5
         local startedAt = os.clock()
         while true do
             local progress = math.clamp((os.clock() - startedAt) / duration, 0, 1)
