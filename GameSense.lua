@@ -397,13 +397,13 @@ _G.LARP_Offsets = Offsets
 _G.LARP_OffsetsCount = 379
 
 -- Очистка старого UI при перезапуске
-local existingCore = CoreGui:FindFirstChild("NursultanRedesignUI")
+local existingCore = CoreGui:FindFirstChild("GameSenseUI")
 if existingCore then
 	existingCore:Destroy()
 end
 local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-if playerGui and playerGui:FindFirstChild("NursultanRedesignUI") then
-	playerGui.NursultanRedesignUI:Destroy()
+if playerGui and playerGui:FindFirstChild("GameSenseUI") then
+	playerGui.GameSenseUI:Destroy()
 end
 
 -- Цветовые темы для Theme Switcher
@@ -489,6 +489,10 @@ local State = {
 	AntiAimEnabled = false,
 	AntiAimMode = "Down",
 	AntiAimPitch = 75,
+	SpinBotEnabled = false,
+	SpinBotSpeed = 360,
+	SpinBotDirection = "Clockwise",
+	SpinBotAngle = 0,
 	GuiScale = 1,
 	WatermarkName = LocalPlayer.Name,
 }
@@ -505,7 +509,7 @@ local function getHumanoid()
 end
 
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "NursultanRedesignUI"
+ScreenGui.Name = "GameSenseUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -524,9 +528,9 @@ local function RegisterThemeHook(fn)
 	fn(Theme)
 end
 
--- Ватермарка NURSULTAN в правом верхнем углу
+-- Ватермарка GAMESENSE в правом верхнем углу
 local Watermark = Instance.new("Frame")
-Watermark.Name = "NursultanWatermark"
+Watermark.Name = "GameSenseWatermark"
 Watermark.AnchorPoint = Vector2.new(1, 0)
 Watermark.Position = UDim2.new(1, -18, 0, 16)
 Watermark.Size = UDim2.new(0, 268, 0, 32)
@@ -561,7 +565,7 @@ WmBrand.Size = UDim2.new(0, 92, 1, -2)
 WmBrand.Position = UDim2.new(0, 10, 0, 0)
 WmBrand.BackgroundTransparency = 1
 WmBrand.Font = Enum.Font.GothamBlack
-WmBrand.Text = "NURSULTAN"
+WmBrand.Text = "GAMESENSE"
 WmBrand.TextColor3 = Color3.new(1, 1, 1)
 WmBrand.TextSize = 12
 WmBrand.TextXAlignment = Enum.TextXAlignment.Left
@@ -733,7 +737,7 @@ local function updateESPPlayer(plr)
 	if not bundle or bundle.Character ~= char then
 		clearESP(plr)
 		local highlight = Instance.new("Highlight")
-		highlight.Name = "NursultanESP"
+		highlight.Name = "GameSenseESP"
 		highlight.Adornee = char
 		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 		highlight.FillTransparency = 0.82
@@ -741,7 +745,7 @@ local function updateESPPlayer(plr)
 		highlight.Parent = char
 
 		local billboard = Instance.new("BillboardGui")
-		billboard.Name = "NursultanESPInfo"
+		billboard.Name = "GameSenseESPInfo"
 		billboard.Adornee = head
 		billboard.Size = UDim2.fromOffset(150, 34)
 		billboard.StudsOffset = Vector3.new(0, 2.4, 0)
@@ -787,7 +791,7 @@ end)
 
 -- Настраиваемый прицел в центре экрана
 local Crosshair = Instance.new("Frame")
-Crosshair.Name = "NursultanCrosshair"
+Crosshair.Name = "GameSenseCrosshair"
 Crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
 Crosshair.Position = UDim2.fromScale(0.5, 0.5)
 Crosshair.Size = UDim2.fromOffset(1, 1)
@@ -872,12 +876,18 @@ local function getClosestAimTarget(): BasePart?
 end
 
 -- Visual Anti-Aim: локальная поза шеи, не серверная репликация.
+local originalNeckTransform = nil
 local function applyVisualAntiAim()
 	local char = LocalPlayer.Character
 	if not char then return end
 	local neck = char:FindFirstChild("Neck", true)
 	if not neck or not neck:IsA("Motor6D") then return end
-	if not State.AntiAimEnabled then return end
+	if not State.AntiAimEnabled then
+		if originalNeckTransform then neck.Transform = originalNeckTransform end
+		originalNeckTransform = nil
+		return
+	end
+	if not originalNeckTransform then originalNeckTransform = neck.Transform end
 	local pitch = math.rad(State.AntiAimPitch)
 	local yaw = 0
 	if State.AntiAimMode == "Look Down" then
@@ -895,12 +905,14 @@ local function applyVisualAntiAim()
 end
 
 LocalPlayer.CharacterAdded:Connect(function()
+	originalNeckTransform = nil
 	task.wait(0.5)
 	applyVisualAntiAim()
 end)
 
 local fpsTimer = 0
 local fpsFrames = 0
+local spinAngle = 0
 
 RunService.RenderStepped:Connect(function(dt)
 	fpsTimer += dt
@@ -914,6 +926,15 @@ RunService.RenderStepped:Connect(function(dt)
 
 	ArrayListFrame.Visible = State.ArrayListEnabled
 	applyVisualAntiAim()
+	if State.SpinBotEnabled then
+		local character = LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			local direction = State.SpinBotDirection == "Counterclockwise" and -1 or 1
+			spinAngle = (spinAngle + math.rad(State.SpinBotSpeed) * dt * direction) % (math.pi * 2)
+			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, spinAngle, 0)
+		end
+	end
 
 	local hum = getHumanoid()
 	if hum then
@@ -961,14 +982,64 @@ end)
 -- Контейнер панелей меню
 local MainContainer = Instance.new("Frame")
 MainContainer.Name = "MainContainer"
-MainContainer.Size = UDim2.new(1, 0, 1, 0)
-MainContainer.BackgroundTransparency = 1
+MainContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+MainContainer.Position = UDim2.fromScale(0.5, 0.5)
+MainContainer.Size = UDim2.fromOffset(690, 440)
+MainContainer.BackgroundColor3 = Color3.fromRGB(17, 17, 19)
+MainContainer.BorderSizePixel = 0
 MainContainer.Parent = ScreenGui
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 4)
+MainCorner.Parent = MainContainer
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(75, 75, 82)
+MainStroke.Thickness = 1
+MainStroke.Parent = MainContainer
 
 local MainScale = Instance.new("UIScale")
-MainScale.Name = "NursultanUIScale"
+MainScale.Name = "GameSenseUIScale"
 MainScale.Scale = State.GuiScale
 MainScale.Parent = MainContainer
+
+local TopLine = Instance.new("Frame")
+TopLine.Size = UDim2.new(1, 0, 0, 2)
+TopLine.BorderSizePixel = 0
+TopLine.BackgroundColor3 = Theme.Primary
+TopLine.Parent = MainContainer
+RegisterThemeHook(function(t) TopLine.BackgroundColor3 = t.Primary end)
+
+local BrandTitle = Instance.new("TextLabel")
+BrandTitle.Position = UDim2.fromOffset(78, 9)
+BrandTitle.Size = UDim2.new(1, -90, 0, 24)
+BrandTitle.BackgroundTransparency = 1
+BrandTitle.Font = Enum.Font.GothamBold
+BrandTitle.Text = "GAMESENSE"
+BrandTitle.TextSize = 14
+BrandTitle.TextXAlignment = Enum.TextXAlignment.Left
+BrandTitle.TextColor3 = Color3.fromRGB(235, 235, 240)
+BrandTitle.Parent = MainContainer
+
+local SideBar = Instance.new("Frame")
+SideBar.Position = UDim2.fromOffset(0, 0)
+SideBar.Size = UDim2.new(0, 62, 1, 0)
+SideBar.BackgroundColor3 = Color3.fromRGB(13, 13, 15)
+SideBar.BorderSizePixel = 0
+SideBar.Parent = MainContainer
+local SideLine = Instance.new("Frame")
+SideLine.Position = UDim2.new(1, -1, 0, 0)
+SideLine.Size = UDim2.new(0, 1, 1, 0)
+SideLine.BackgroundColor3 = Color3.fromRGB(52, 52, 57)
+SideLine.BorderSizePixel = 0
+SideLine.Parent = SideBar
+
+local ContentArea = Instance.new("Frame")
+ContentArea.Position = UDim2.fromOffset(76, 40)
+ContentArea.Size = UDim2.new(1, -90, 1, -52)
+ContentArea.BackgroundTransparency = 1
+ContentArea.Parent = MainContainer
+local CategoryButtons = {}
+local CategoryPages = {}
+local SelectCategory
 
 MainContainer.Visible = true
 UserInputService.InputBegan:Connect(function(input)
@@ -1011,6 +1082,8 @@ local function MakeDraggable(topbar, object)
 	end)
 end
 
+MakeDraggable(BrandTitle, MainContainer)
+
 local Library = {}
 local CategoryCount = 0
 
@@ -1031,112 +1104,91 @@ end
 
 function Library:CreateCategory(title, badge)
 	local Category = {}
-	local posX = 220 + (CategoryCount * 204)
 	CategoryCount += 1
 
 	local Panel = Instance.new("Frame")
-	Panel.Name = title
-	Panel.Size = UDim2.new(0, 190, 0, 36)
-	Panel.Position = UDim2.new(0, posX, 0, 64)
-	Panel.BorderSizePixel = 0
-	Panel.AutomaticSize = Enum.AutomaticSize.Y
-	Panel.Parent = MainContainer
+	Panel.Name = title .. "Page"
+	Panel.Size = UDim2.fromScale(1, 1)
+	Panel.BackgroundTransparency = 1
+	Panel.Visible = CategoryCount == 1
+	Panel.Parent = ContentArea
+	CategoryPages[title] = Panel
 
-	local PanelCorner = Instance.new("UICorner")
-	PanelCorner.CornerRadius = UDim.new(0, 10)
-	PanelCorner.Parent = Panel
-
-	local PanelStroke = Instance.new("UIStroke")
-	PanelStroke.Thickness = 1
-	PanelStroke.Transparency = 0.25
-	PanelStroke.Parent = Panel
-
-	local PanelLayout = Instance.new("UIListLayout")
-	PanelLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	PanelLayout.Padding = UDim.new(0, 4)
-	PanelLayout.Parent = Panel
-
-	local Header = Instance.new("Frame")
+	local Header = Instance.new("TextLabel")
 	Header.Name = "Header"
-	Header.Size = UDim2.new(1, 0, 0, 36)
-	Header.BorderSizePixel = 0
-	Header.LayoutOrder = 0
+	Header.Size = UDim2.new(1, 0, 0, 26)
+	Header.BackgroundTransparency = 1
+	Header.Font = Enum.Font.GothamBold
+	Header.Text = title .. "  /  " .. string.upper(badge or "MODULES")
+	Header.TextSize = 12
+	Header.TextXAlignment = Enum.TextXAlignment.Left
+	Header.TextColor3 = Theme.Text
 	Header.Parent = Panel
 
-	local HeaderCorner = Instance.new("UICorner")
-	HeaderCorner.CornerRadius = UDim.new(0, 10)
-	HeaderCorner.Parent = Header
-
-	local AccentLine = Instance.new("Frame")
-	AccentLine.Size = UDim2.new(1, -16, 0, 2)
-	AccentLine.Position = UDim2.new(0, 8, 1, -3)
-	AccentLine.BorderSizePixel = 0
-	AccentLine.BackgroundColor3 = Color3.new(1, 1, 1)
-	AccentLine.Parent = Header
-
-	local AccentCorner = Instance.new("UICorner")
-	AccentCorner.CornerRadius = UDim.new(1, 0)
-	AccentCorner.Parent = AccentLine
-
-	local Gradient = Instance.new("UIGradient")
-	Gradient.Parent = AccentLine
-
-	local TitleLabel = Instance.new("TextLabel")
-	TitleLabel.Size = UDim2.new(1, -56, 1, -2)
-	TitleLabel.Position = UDim2.new(0, 12, 0, 0)
-	TitleLabel.BackgroundTransparency = 1
-	TitleLabel.Font = Enum.Font.GothamBold
-	TitleLabel.Text = string.upper(title)
-	TitleLabel.TextSize = 12
-	TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-	TitleLabel.Parent = Header
-
-	local BadgeLabel = Instance.new("TextLabel")
-	BadgeLabel.Size = UDim2.new(0, 36, 0, 18)
-	BadgeLabel.Position = UDim2.new(1, -46, 0.5, -10)
-	BadgeLabel.Font = Enum.Font.GothamBold
-	BadgeLabel.Text = badge or "MOD"
-	BadgeLabel.TextSize = 9
-	BadgeLabel.Parent = Header
-
-	local BadgeCorner = Instance.new("UICorner")
-	BadgeCorner.CornerRadius = UDim.new(0, 5)
-	BadgeCorner.Parent = BadgeLabel
-
-	RegisterThemeHook(function(t)
-		Panel.BackgroundColor3 = t.Surface
-		PanelStroke.Color = t.Border
-		Header.BackgroundColor3 = t.Card
-		TitleLabel.TextColor3 = t.Text
-		BadgeLabel.BackgroundColor3 = t.SubCard
-		BadgeLabel.TextColor3 = t.Secondary
-		Gradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, t.Primary),
-			ColorSequenceKeypoint.new(1, t.Secondary),
-		})
-	end)
-
-	MakeDraggable(Header, Panel)
-
-	local ModuleContainer = Instance.new("Frame")
+	local ModuleContainer = Instance.new("ScrollingFrame")
 	ModuleContainer.Name = "Modules"
-	ModuleContainer.Size = UDim2.new(1, 0, 0, 0)
-	ModuleContainer.BackgroundTransparency = 1
-	ModuleContainer.AutomaticSize = Enum.AutomaticSize.Y
-	ModuleContainer.LayoutOrder = 1
+	ModuleContainer.Position = UDim2.fromOffset(0, 30)
+	ModuleContainer.Size = UDim2.new(1, 0, 1, -30)
+	ModuleContainer.BackgroundColor3 = Color3.fromRGB(20, 20, 22)
+	ModuleContainer.BorderSizePixel = 0
+	ModuleContainer.ScrollBarThickness = 3
+	ModuleContainer.ScrollBarImageColor3 = Theme.Primary
+	ModuleContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
+	ModuleContainer.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	ModuleContainer.Parent = Panel
-
+	local ModuleCorner = Instance.new("UICorner")
+	ModuleCorner.CornerRadius = UDim.new(0, 3)
+	ModuleCorner.Parent = ModuleContainer
 	local ModLayout = Instance.new("UIListLayout")
 	ModLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	ModLayout.Padding = UDim.new(0, 4)
+	ModLayout.Padding = UDim.new(0, 5)
 	ModLayout.Parent = ModuleContainer
-
 	local ModPadding = Instance.new("UIPadding")
-	ModPadding.PaddingBottom = UDim.new(0, 7)
-	ModPadding.PaddingTop = UDim.new(0, 2)
-	ModPadding.PaddingLeft = UDim.new(0, 6)
-	ModPadding.PaddingRight = UDim.new(0, 6)
+	ModPadding.PaddingBottom = UDim.new(0, 10)
+	ModPadding.PaddingTop = UDim.new(0, 8)
+	ModPadding.PaddingLeft = UDim.new(0, 9)
+	ModPadding.PaddingRight = UDim.new(0, 9)
 	ModPadding.Parent = ModuleContainer
+
+	RegisterThemeHook(function(t)
+		Header.TextColor3 = t.Text
+		ModuleContainer.BackgroundColor3 = t.Surface
+		ModuleContainer.ScrollBarImageColor3 = t.Primary
+	end)
+
+	local nav = Instance.new("TextButton")
+	nav.Name = title .. "Tab"
+	nav.Size = UDim2.fromOffset(48, 42)
+	nav.Position = UDim2.fromOffset(7, 46 + ((CategoryCount - 1) * 50))
+	nav.BackgroundColor3 = Color3.fromRGB(27, 27, 30)
+	nav.BorderSizePixel = 0
+	nav.Text = string.sub(string.upper(title), 1, 1)
+	nav.TextColor3 = Theme.Muted
+	nav.Font = Enum.Font.GothamBold
+	nav.TextSize = 15
+	nav.AutoButtonColor = false
+	nav.Parent = SideBar
+	local navCorner = Instance.new("UICorner")
+	navCorner.CornerRadius = UDim.new(0, 3)
+	navCorner.Parent = nav
+	CategoryButtons[title] = nav
+
+	SelectCategory = SelectCategory or function(selected)
+		for name, page in pairs(CategoryPages) do
+			page.Visible = name == selected
+			local button = CategoryButtons[name]
+			if button then
+				button.BackgroundColor3 = name == selected and Theme.CardActive or Theme.Card
+				button.TextColor3 = name == selected and Theme.Primary or Theme.Muted
+			end
+		end
+	end
+	nav.MouseButton1Click:Connect(function() SelectCategory(title) end)
+	RegisterThemeHook(function(t)
+		nav.BackgroundColor3 = Panel.Visible and t.CardActive or t.Card
+		nav.TextColor3 = Panel.Visible and t.Primary or t.Muted
+	end)
+	if CategoryCount == 1 then SelectCategory(title) end
 
 	function Category:CreateModule(modName, callback)
 		local Module = {
@@ -1165,7 +1217,7 @@ function Library:CreateCategory(title, badge)
 		ModBtn.Parent = ModWrapper
 
 		local BtnCorner = Instance.new("UICorner")
-		BtnCorner.CornerRadius = UDim.new(0, 7)
+		BtnCorner.CornerRadius = UDim.new(0, 3)
 		BtnCorner.Parent = ModBtn
 
 		local BtnStroke = Instance.new("UIStroke")
@@ -1224,7 +1276,7 @@ function Library:CreateCategory(title, badge)
 		SettingsFrame.Parent = ModWrapper
 
 		local SetCorner = Instance.new("UICorner")
-		SetCorner.CornerRadius = UDim.new(0, 7)
+		SetCorner.CornerRadius = UDim.new(0, 3)
 		SetCorner.Parent = SettingsFrame
 
 		local SetStroke = Instance.new("UIStroke")
@@ -1450,7 +1502,7 @@ function Library:CreateCategory(title, badge)
 			ModeBtn.Parent = SettingsFrame
 
 			local ModeCorner = Instance.new("UICorner")
-			ModeCorner.CornerRadius = UDim.new(0, 5)
+			ModeCorner.CornerRadius = UDim.new(0, 2)
 			ModeCorner.Parent = ModeBtn
 
 			local Label = Instance.new("TextLabel")
@@ -1564,6 +1616,17 @@ AntiAimMod:AddMode("Pose", { "Look Down", "Look Up", "Tilt Left", "Tilt Right" }
 end)
 AntiAimMod:AddSlider("Angle", 10, 85, State.AntiAimPitch, function(value)
 	State.AntiAimPitch = value
+end)
+
+local SpinBotMod = Combat:CreateModule("Visual SpinBot", function(enabled)
+	State.SpinBotEnabled = enabled
+	if not enabled then spinAngle = 0 end
+end)
+SpinBotMod:AddSlider("Spin speed", 30, 1440, State.SpinBotSpeed, function(value)
+	State.SpinBotSpeed = value
+end)
+SpinBotMod:AddMode("Direction", { "Clockwise", "Counterclockwise" }, function(mode)
+	State.SpinBotDirection = mode
 end)
 
 local ESPMod = Visuals:CreateModule("Player ESP", function(enabled)
