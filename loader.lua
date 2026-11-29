@@ -1,5 +1,5 @@
 --[[
-    NURSULTAN LOADER
+    GAMESENSE LOADER
     Purple Edition
     Version 1.0
 
@@ -18,12 +18,12 @@ local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
 
 -- Remove an older copy of the loader
 pcall(function()
-    local old = guiParent:FindFirstChild("NURSULTAN_LOADER")
+    local old = guiParent:FindFirstChild("GAMESENSE_LOADER")
     if old then old:Destroy() end
 end)
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "NURSULTAN_LOADER"
+gui.Name = "GAMESENSE_LOADER"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = guiParent
@@ -57,7 +57,7 @@ local header = Instance.new("TextLabel")
 header.Size = UDim2.new(1, -55, 0, 48)
 header.Position = UDim2.fromOffset(18, 8)
 header.BackgroundTransparency = 1
-header.Text = "NURSULTAN"
+header.Text = "GAMESENSE"
 header.TextColor3 = Color3.fromRGB(198, 145, 255)
 header.Font = Enum.Font.GothamBold
 header.TextSize = 25
@@ -231,7 +231,7 @@ loadButton.MouseButton1Click:Connect(function()
 
     local runOk, runError = pcall(chunk)
     if not runOk then
-        warn("[NURSULTAN] Main script error: " .. tostring(runError))
+        warn("[GAMESENSE] Main script error: " .. tostring(runError))
     end
 end)
 
