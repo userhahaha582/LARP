@@ -1261,7 +1261,7 @@ function Library:CreateCategory(title, badge)
 		IndCorner.Parent = Indicator
 
 		local ModTitle = Instance.new("TextLabel")
-		ModTitle.Size = UDim2.new(1, -74, 1, 0)
+		ModTitle.Size = UDim2.new(1, -96, 1, 0)
 		ModTitle.Position = UDim2.new(0, 15, 0, 0)
 		ModTitle.BackgroundTransparency = 1
 		ModTitle.Font = Enum.Font.GothamMedium
@@ -1270,9 +1270,25 @@ function Library:CreateCategory(title, badge)
 		ModTitle.TextXAlignment = Enum.TextXAlignment.Left
 		ModTitle.Parent = ModBtn
 
+		local HelpBtn = Instance.new("TextButton")
+		HelpBtn.Name = "InstructionsBtn"
+		HelpBtn.Size = UDim2.fromOffset(20, 20)
+		HelpBtn.Position = UDim2.new(1, -48, 0.5, -10)
+		HelpBtn.BackgroundColor3 = Theme.SubCard
+		HelpBtn.BorderSizePixel = 0
+		HelpBtn.Font = Enum.Font.GothamBold
+		HelpBtn.Text = "?"
+		HelpBtn.TextSize = 12
+		HelpBtn.TextColor3 = Theme.Secondary
+		HelpBtn.AutoButtonColor = true
+		HelpBtn.Parent = ModBtn
+		local HelpCorner = Instance.new("UICorner")
+		HelpCorner.CornerRadius = UDim.new(0, 5)
+		HelpCorner.Parent = HelpBtn
+
 		local BindLabel = Instance.new("TextLabel")
-		BindLabel.Size = UDim2.new(0, 36, 1, 0)
-		BindLabel.Position = UDim2.new(1, -62, 0, 0)
+		BindLabel.Size = UDim2.new(0, 30, 1, 0)
+		BindLabel.Position = UDim2.new(1, -82, 0, 0)
 		BindLabel.BackgroundTransparency = 1
 		BindLabel.Font = Enum.Font.Gotham
 		BindLabel.Text = "..."
@@ -1315,6 +1331,37 @@ function Library:CreateCategory(title, badge)
 		SetLayout.Padding = UDim.new(0, 6)
 		SetLayout.Parent = SettingsFrame
 
+		local InstructionsPanel = Instance.new("Frame")
+		InstructionsPanel.Name = "InstructionsPanel"
+		InstructionsPanel.Size = UDim2.new(1, 0, 0, 0)
+		InstructionsPanel.AutomaticSize = Enum.AutomaticSize.Y
+		InstructionsPanel.BackgroundColor3 = Theme.Card
+		InstructionsPanel.BorderSizePixel = 0
+		InstructionsPanel.Visible = false
+		InstructionsPanel.Parent = SettingsFrame
+		local InstructionsLayout = Instance.new("UIListLayout")
+		InstructionsLayout.Padding = UDim.new(0, 4)
+		InstructionsLayout.Parent = InstructionsPanel
+		local InstructionsPadding = Instance.new("UIPadding")
+		InstructionsPadding.PaddingTop = UDim.new(0, 6)
+		InstructionsPadding.PaddingBottom = UDim.new(0, 6)
+		InstructionsPadding.PaddingLeft = UDim.new(0, 7)
+		InstructionsPadding.PaddingRight = UDim.new(0, 7)
+		InstructionsPadding.Parent = InstructionsPanel
+		local InstructionsText = Instance.new("TextLabel")
+		InstructionsText.Name = "InstructionsText"
+		InstructionsText.Size = UDim2.new(1, 0, 0, 0)
+		InstructionsText.AutomaticSize = Enum.AutomaticSize.Y
+		InstructionsText.BackgroundTransparency = 1
+		InstructionsText.Font = Enum.Font.Gotham
+		InstructionsText.TextSize = 11
+		InstructionsText.TextWrapped = true
+		InstructionsText.TextXAlignment = Enum.TextXAlignment.Left
+		InstructionsText.TextYAlignment = Enum.TextYAlignment.Top
+		InstructionsText.TextColor3 = Theme.Text
+		InstructionsText.Text = "Enable the module, then adjust its settings below. Middle-click the module to assign a keybind."
+		InstructionsText.Parent = InstructionsPanel
+
 		local SetPadding = Instance.new("UIPadding")
 		SetPadding.PaddingTop = UDim.new(0, 7)
 		SetPadding.PaddingBottom = UDim.new(0, 7)
@@ -1350,6 +1397,12 @@ function Library:CreateCategory(title, badge)
 		RegisterThemeHook(function()
 			SyncVisualState(true)
 		end)
+
+		local function ToggleInstructions()
+			InstructionsPanel.Visible = not InstructionsPanel.Visible
+			HelpBtn.TextColor3 = InstructionsPanel.Visible and Theme.Primary or Theme.Secondary
+		end
+		HelpBtn.MouseButton1Click:Connect(ToggleInstructions)
 
 		local function ToggleSettings()
 			Module.Expanded = not Module.Expanded
@@ -1397,6 +1450,42 @@ function Library:CreateCategory(title, badge)
 				ToggleState()
 			end
 		end)
+
+		local instructionMap = {
+			["AimLock"] = "AimLock: toggles the local target-follow camera. Hold RMB can require holding the right mouse button. FOV Radius sets the target-selection circle; Target Part selects the body part; Smoothness controls camera interpolation. Wall Check filters targets blocked from view. Use only in your own test place.",
+			["Player ESP"] = "Highlights other players locally. Use the options to show highlights, names, health, and distance. This is a local visual overlay and does not change other players.",
+			["Night Mode"] = "Changes local Lighting settings to a darker scene. Turn it off to restore the saved lighting values.",
+			["Visual Anti-Aim"] = "Applies a local visual pose effect. Pose selects the direction and Angle controls its strength; it does not change server-side hitboxes.",
+			["Visual SpinBot"] = "Rotates the local character's visual orientation. Spin speed controls rotation rate and Direction selects its direction.",
+			["Sprint"] = "Hold the configured sprint key to temporarily use the sprint speed. Disable the module to stop sprinting.",
+			["Crouch"] = "Enables the local crouch movement setting. Adjust crouch speed in the module settings.",
+			["Dash"] = "Performs a short local dash using the configured key. Adjust dash power in settings.",
+			["Double Jump"] = "Allows one additional jump while airborne. Extra jump power controls the second jump strength.",
+			["Air Control"] = "Adjusts local steering while airborne. Increase control strength for a stronger mid-air direction change.",
+			["Landing Assist"] = "Applies the local landing assistance behavior while descending; toggle it off to restore normal movement.",
+			["Speed"] = "Changes the local Humanoid WalkSpeed setting. Some games may enforce movement values on the server.",
+			["High Jump"] = "Changes the local jump power setting. Use the slider to tune jump height.",
+			["Bunny Hop"] = "Repeats jump input while moving and holding Space when grounded.",
+			["Auto Strafe"] = "Adds directional air steering while moving in the air. Strafe mode selects the input source.",
+			["Edge Jump"] = "Triggers a jump when leaving a ledge while moving and holding jump.",
+			["Jump Bug"] = "Buffers a jump near landing when the option is enabled and jump is held.",
+			["Long Jump"] = "Uses the configured jump power for a stronger takeoff while moving.",
+			["Fast Walk"] = "Sets the local walking speed to the selected faster value. It conflicts with Slow Walk, which is automatically disabled.",
+			["Slow Walk"] = "Sets the local walking speed to the selected slower value. It conflicts with Fast Walk, which is automatically disabled.",
+			["Clantag Changer"] = "Changes the tag shown in this script's local watermark only. It cannot change a Roblox group or server clan tag.",
+			["Custom Skybox"] = "Applies the entered asset ID to the local skybox while enabled. Use a valid skybox asset and disable the module to restore the saved sky.",
+			["Custom Viewmodel"] = "Placeholder retained for compatibility: it needs a weapon/viewmodel hierarchy from the game and currently has no effect.",
+			["Name Stealer"] = "Display-only option. It does not change your Roblox account name or impersonate another player.",
+			["Config System"] = "Shows the config feature status. Persistent file saving is not available in a standard Roblox LocalScript.",
+			["Stream Proof"] = "This option cannot prevent screenshots, recordings, or streaming capture.",
+			["Watermark"] = "Shows or hides the local LARP watermark. Use Watermark label to change its text.",
+			["Keybind List"] = "Shows or hides the keybind list. Middle-click any module to assign a keyboard shortcut.",
+			["Event Logger"] = "Toggles local event logging status. Game-specific events must be connected by the game's own scripts.",
+			["Hit Sound"] = "Stores a sound asset ID for a future game hit-event connection; without a confirmed hit event it will not play automatically.",
+			["Custom Menu"] = "Adjusts the menu appearance. Select a theme in the module settings.",
+			["Preset Manager"] = "Applies one of the built-in visual themes from the preset list.",
+		}
+		InstructionsText.Text = instructionMap[modName] or (modName .. ": enable the module, then adjust its settings. Middle-click the module to assign or clear a keybind.")
 
 		function Module:AddSlider(text, min, max, default, onChange)
 			local SliderFrame = Instance.new("Frame")
@@ -2102,32 +2191,10 @@ local CustomViewmodelMod = Misc:CreateModule("Custom Viewmodel", function(on)
     MiscState.CustomViewmodel = on
     logMisc("Custom Viewmodel requires a supported first-person weapon model")
 end)
-local ViewmodelChangerMod = Misc:CreateModule("Viewmodel Changer", function(on)
-    MiscState.ViewmodelChanger = on
-    logMisc("Viewmodel settings require the game's weapon/viewmodel controller")
-end)
-
-local KillSayMod = Misc:CreateModule("Kill Say", function(on)
-    MiscState.KillSay = on
-    logMisc("Kill Say toggle changed; connect it to your game's confirmed kill event")
-end)
-KillSayMod:AddTextInput("Message", "Nice shot!", function(value)
-    MiscState.KillSayText = value
-end)
-
 local NameStealerMod = Misc:CreateModule("Name Stealer", function(on)
     MiscState.NameStealer = on
     logMisc("Name Stealer is display-only; account identity is not changed")
 end)
-local RankRevealerMod = Misc:CreateModule("Rank Revealer", function(on)
-    MiscState.RankRevealer = on
-    logMisc("Rank Revealer needs a rank value exposed by the game")
-end)
-local InventoryChangerMod = Misc:CreateModule("Inventory Changer", function(on)
-    MiscState.InventoryChanger = on
-    logMisc("Inventory is server-authoritative and cannot be changed locally")
-end)
-
 local ConfigMod = Misc:CreateModule("Config System", function(on)
     MiscState.ConfigSystem = on
     logMisc("Config UI enabled; persistent file storage is not available in standard Roblox LocalScripts")
