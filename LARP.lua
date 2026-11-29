@@ -1076,8 +1076,8 @@ local MainContainer = Instance.new("Frame")
 MainContainer.Name = "MainContainer"
 MainContainer.AnchorPoint = Vector2.new(0.5, 0.5)
 MainContainer.Position = UDim2.fromScale(0.5, 0.5)
-MainContainer.Size = UDim2.fromOffset(690, 440)
-MainContainer.BackgroundColor3 = Color3.fromRGB(17, 17, 19)
+MainContainer.Size = UDim2.fromOffset(820, 560)
+MainContainer.BackgroundColor3 = Color3.fromRGB(19, 19, 21)
 MainContainer.BorderSizePixel = 0
 MainContainer.Parent = ScreenGui
 local MainCorner = Instance.new("UICorner")
@@ -1101,22 +1101,23 @@ TopLine.Parent = MainContainer
 RegisterThemeHook(function(t) TopLine.BackgroundColor3 = t.Primary end)
 
 local BrandTitle = Instance.new("TextLabel")
-BrandTitle.Position = UDim2.fromOffset(78, 9)
-BrandTitle.Size = UDim2.new(1, -90, 0, 24)
+BrandTitle.Position = UDim2.fromOffset(18, 9)
+BrandTitle.Size = UDim2.new(1, -36, 0, 28)
 BrandTitle.BackgroundTransparency = 1
 BrandTitle.Font = Enum.Font.GothamBold
 BrandTitle.Text = "GAMESENSE"
-BrandTitle.TextSize = 14
+BrandTitle.TextSize = 17
 BrandTitle.TextXAlignment = Enum.TextXAlignment.Left
 BrandTitle.TextColor3 = Color3.fromRGB(235, 235, 240)
 BrandTitle.Parent = MainContainer
 
 local SideBar = Instance.new("Frame")
 SideBar.Position = UDim2.fromOffset(0, 0)
-SideBar.Size = UDim2.new(0, 62, 1, 0)
+SideBar.Size = UDim2.new(0, 0, 1, 0)
 SideBar.BackgroundColor3 = Color3.fromRGB(13, 13, 15)
 SideBar.BorderSizePixel = 0
 SideBar.Parent = MainContainer
+SideBar.Visible = false
 local SideLine = Instance.new("Frame")
 SideLine.Position = UDim2.new(1, -1, 0, 0)
 SideLine.Size = UDim2.new(0, 1, 1, 0)
@@ -1125,8 +1126,8 @@ SideLine.BorderSizePixel = 0
 SideLine.Parent = SideBar
 
 local ContentArea = Instance.new("Frame")
-ContentArea.Position = UDim2.fromOffset(76, 40)
-ContentArea.Size = UDim2.new(1, -90, 1, -52)
+ContentArea.Position = UDim2.fromOffset(14, 52)
+ContentArea.Size = UDim2.new(1, -28, 1, -130)
 ContentArea.BackgroundTransparency = 1
 ContentArea.Parent = MainContainer
 local CategoryButtons = {}
@@ -1189,6 +1190,26 @@ local function MakeDraggable(topbar, object)
 	end)
 end
 
+local BottomBar = Instance.new("Frame")
+BottomBar.Name = "CategoryDock"
+BottomBar.AnchorPoint = Vector2.new(0, 1)
+BottomBar.Position = UDim2.new(0, 14, 1, -12)
+BottomBar.Size = UDim2.new(1, -28, 0, 62)
+BottomBar.BackgroundColor3 = Color3.fromRGB(25, 25, 28)
+BottomBar.BorderSizePixel = 0
+BottomBar.Parent = MainContainer
+local DockCorner = Instance.new("UICorner")
+DockCorner.CornerRadius = UDim.new(0, 5)
+DockCorner.Parent = BottomBar
+local DockStroke = Instance.new("UIStroke")
+DockStroke.Thickness = 1
+DockStroke.Transparency = 0.45
+DockStroke.Parent = BottomBar
+RegisterThemeHook(function(t)
+    BottomBar.BackgroundColor3 = t.Card
+    DockStroke.Color = t.Border
+end)
+
 MakeDraggable(BrandTitle, MainContainer)
 
 local Library = {}
@@ -1236,8 +1257,9 @@ function Library:CreateCategory(title, badge)
 	ModuleContainer.Name = "Modules"
 	ModuleContainer.Position = UDim2.fromOffset(0, 30)
 	ModuleContainer.Size = UDim2.new(1, 0, 1, -30)
-	ModuleContainer.BackgroundColor3 = Color3.fromRGB(20, 20, 22)
+	ModuleContainer.BackgroundColor3 = Color3.fromRGB(19, 19, 21)
 	ModuleContainer.BorderSizePixel = 0
+	ModuleContainer.BackgroundTransparency = 1
 	ModuleContainer.ScrollBarThickness = 3
 	ModuleContainer.ScrollBarImageColor3 = Theme.Primary
 	ModuleContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -1260,23 +1282,24 @@ function Library:CreateCategory(title, badge)
 	RegisterThemeHook(function(t)
 		Header.TextColor3 = t.Text
 		ModuleContainer.BackgroundColor3 = t.Surface
+		ModuleContainer.BackgroundTransparency = 1
 		ModuleContainer.ScrollBarImageColor3 = t.Primary
 	end)
 
 	local nav = Instance.new("TextButton")
 	nav.Name = title .. "Tab"
-	nav.Size = UDim2.fromOffset(48, 42)
-	nav.Position = UDim2.fromOffset(7, 46 + ((CategoryCount - 1) * 50))
+	nav.Size = UDim2.new(0, 184, 0, 48)
+	nav.Position = UDim2.new(0, 12 + ((CategoryCount - 1) * 194), 0, 7)
 	nav.BackgroundColor3 = Color3.fromRGB(27, 27, 30)
 	nav.BorderSizePixel = 0
-	nav.Text = string.sub(string.upper(title), 1, 1)
+	nav.Text = string.upper(title)
 	nav.TextColor3 = Theme.Muted
 	nav.Font = Enum.Font.GothamBold
-	nav.TextSize = 15
+	nav.TextSize = 11
 	nav.AutoButtonColor = false
-	nav.Parent = SideBar
+	nav.Parent = BottomBar
 	local navCorner = Instance.new("UICorner")
-	navCorner.CornerRadius = UDim.new(0, 3)
+	navCorner.CornerRadius = UDim.new(0, 4)
 	navCorner.Parent = nav
 	CategoryButtons[title] = nav
 
@@ -1292,7 +1315,7 @@ function Library:CreateCategory(title, badge)
 	end
 	nav.MouseButton1Click:Connect(function() SelectCategory(title) end)
 	RegisterThemeHook(function(t)
-		nav.BackgroundColor3 = Panel.Visible and t.CardActive or t.Card
+		nav.BackgroundColor3 = Panel.Visible and t.CardActive or t.Surface
 		nav.TextColor3 = Panel.Visible and t.Primary or t.Muted
 	end)
 	if CategoryCount == 1 then SelectCategory(title) end
@@ -1305,8 +1328,17 @@ function Library:CreateCategory(title, badge)
 		}
 
 		local ModWrapper = Instance.new("Frame")
-		ModWrapper.Size = UDim2.new(1, 0, 0, 30)
-		ModWrapper.BackgroundTransparency = 1
+		ModWrapper.Size = UDim2.new(1, 0, 0, 36)
+		ModWrapper.BackgroundColor3 = Theme.Card
+		ModWrapper.BackgroundTransparency = 0
+		ModWrapper.BorderSizePixel = 0
+		local WrapperCorner = Instance.new("UICorner")
+		WrapperCorner.CornerRadius = UDim.new(0, 5)
+		WrapperCorner.Parent = ModWrapper
+		local WrapperStroke = Instance.new("UIStroke")
+		WrapperStroke.Thickness = 1
+		WrapperStroke.Transparency = 0.55
+		WrapperStroke.Parent = ModWrapper
 		ModWrapper.AutomaticSize = Enum.AutomaticSize.Y
 		ModWrapper.Parent = ModuleContainer
 
@@ -1316,7 +1348,7 @@ function Library:CreateCategory(title, badge)
 		WrapperLayout.Parent = ModWrapper
 
 		local ModBtn = Instance.new("TextButton")
-		ModBtn.Size = UDim2.new(1, 0, 0, 30)
+		ModBtn.Size = UDim2.new(1, 0, 0, 36)
 		ModBtn.BorderSizePixel = 0
 		ModBtn.Text = ""
 		ModBtn.AutoButtonColor = false
@@ -1475,9 +1507,11 @@ function Library:CreateCategory(title, badge)
 			GearBtn.TextColor3 = Module.Expanded and Theme.Secondary or Theme.Muted
 		end
 
-		RegisterThemeHook(function()
-			SyncVisualState(true)
-		end)
+		RegisterThemeHook(function(t)
+            ModWrapper.BackgroundColor3 = t.Card
+            WrapperStroke.Color = t.Border
+            SyncVisualState(true)
+        end)
 
 		local function ToggleInstructions()
 			InstructionsPanel.Visible = not InstructionsPanel.Visible
