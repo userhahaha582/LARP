@@ -290,53 +290,72 @@ rightExit.MouseButton1Click:Connect(closeLoader)
 loadBtn.MouseButton1Click:Connect(function()
     if loadBtn:GetAttribute("Loading") then return end
     loadBtn:SetAttribute("Loading", true)
-    loadBtn.Text = "Preparing..."
+    loadBtn.Text = "Loading 0%"
     progressFill.Size = UDim2.new(0, 0, 1, 0)
     progressPercent.Text = "0%"
-    setStatus("Preparing LARP.lua...\nChecking download and script compilation.", C.accent)
+    setStatus("Starting 15-second loading sequence...\\nDownloading LARP.lua in parallel.", C.accent)
 
     task.spawn(function()
         local sourceUrl = "https://raw.githubusercontent.com/userhahaha582/LARP/main/LARP.lua"
+        local result = {done = false, ok = false, chunk = nil, error = nil}
 
-        if type(loadstring) ~= "function" then
-            loadBtn:SetAttribute("Loading", false)
-            loadBtn.Text = "Load"
-            setStatus("Load failed\nloadstring is not available in this environment.\nUse an environment you control that supports loadstring.", C.red)
-            return
-        end
+        -- Fetch and compile in a separate task so the progress UI updates immediately.
+        task.spawn(function()
+            if type(loadstring) ~= "function" then
+                result.error = "loadstring is not available in this environment."
+                result.done = true
+                return
+            end
 
-        local fetchOk, source = pcall(function()
-            return game:HttpGet(sourceUrl)
+            local fetchOk, source = pcall(function()
+                return game:HttpGet(sourceUrl)
+            end)
+            if not fetchOk or type(source) ~= "string" or source == "" then
+                result.error = "Could not download LARP.lua. Check network access and the raw GitHub URL."
+                result.done = true
+                return
+            end
+
+            local compileOk, chunkOrError = pcall(loadstring, source)
+            if not compileOk or type(chunkOrError) ~= "function" then
+                result.error = "Could not compile LARP.lua: " .. tostring(chunkOrError)
+                result.done = true
+                return
+            end
+
+            result.chunk = chunkOrError
+            result.ok = true
+            result.done = true
         end)
-        if not fetchOk or type(source) ~= "string" or source == "" then
-            loadBtn:SetAttribute("Loading", false)
-            loadBtn.Text = "Load"
-            setStatus("Load failed\nCould not download LARP.lua.\nCheck the GitHub URL and network access.", C.red)
-            return
-        end
 
-        local compileOk, chunk = pcall(loadstring, source)
-        if not compileOk or type(chunk) ~= "function" then
-            loadBtn:SetAttribute("Loading", false)
-            loadBtn.Text = "Load"
-            setStatus("Load failed\nCould not compile LARP.lua:\n" .. tostring(chunk), C.red)
-            return
-        end
-
-        setStatus("Download complete. Initializing LARP...\nPlease wait for the progress bar.", C.accent)
+        -- The visual progress starts immediately and reaches 100% in 15 seconds.
         local duration = 15
         local startedAt = os.clock()
         while true do
             local progress = math.clamp((os.clock() - startedAt) / duration, 0, 1)
+            local percent = math.floor(progress * 100 + 0.5)
             progressFill.Size = UDim2.new(progress, 0, 1, 0)
-            progressPercent.Text = tostring(math.floor(progress * 100 + 0.5)) .. "%"
-            loadBtn.Text = "Loading " .. tostring(math.floor(progress * 100 + 0.5)) .. "%"
+            progressPercent.Text = tostring(percent) .. "%"
+            loadBtn.Text = "Loading " .. tostring(percent) .. "%"
             if progress >= 1 then break end
             task.wait(0.03)
         end
 
-        setStatus("Starting LARP.lua...", C.accent)
-        local runOk, runError = pcall(chunk)
+        -- Keep the status honest if the network is slower than the animation.
+        while not result.done do
+            setStatus("Progress: 100%\\nWaiting for download and compilation...", C.accent)
+            task.wait(0.1)
+        end
+
+        if not result.ok then
+            loadBtn:SetAttribute("Loading", false)
+            loadBtn.Text = "Load"
+            setStatus("Load failed\\n" .. tostring(result.error), C.red)
+            return
+        end
+
+        setStatus("Download complete. Starting LARP.lua...", C.accent)
+        local runOk, runError = pcall(result.chunk)
         if runOk then
             progressPercent.Text = "100%"
             setStatus("LARP.lua started successfully. Closing loader...", C.green)
@@ -345,7 +364,7 @@ loadBtn.MouseButton1Click:Connect(function()
         else
             loadBtn:SetAttribute("Loading", false)
             loadBtn.Text = "Load"
-            setStatus("Load failed\n" .. tostring(runError), C.red)
+            setStatus("Load failed\\n" .. tostring(runError), C.red)
         end
     end)
 end)
