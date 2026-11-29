@@ -1871,7 +1871,7 @@ RunService.Heartbeat:Connect(function()
     elseif MoveExtra.Sprint and sprintHeld then
         hum.WalkSpeed = MoveExtra.SprintSpeed
         hum.HipHeight = extraOriginal.HipHeight
-    elseif not State.SpeedEnabled and not MiscState.FastWalk and not MiscState.SlowWalk then
+    elseif not State.SpeedEnabled then
         hum.WalkSpeed = extraOriginal.WalkSpeed
         hum.HipHeight = extraOriginal.HipHeight
     end
