@@ -176,11 +176,8 @@ local slashC = make("Frame", {
     BorderSizePixel = 0,
 }, logoMark)
 
-makeLabel(root, "gamesense", UDim2.fromOffset(160, 2), UDim2.fromOffset(180, 43), 27, C.text, Enum.Font.Gotham, Enum.TextXAlignment.Left)
-local logoAccent = makeLabel(root, "sense", UDim2.fromOffset(247, 2), UDim2.fromOffset(90, 43), 27, C.purple, Enum.Font.Gotham, Enum.TextXAlignment.Left)
--- Overlay the purple suffix to reproduce the two-tone wordmark.
-logoAccent.ZIndex = 3
-makeLabel(root, "", UDim2.fromOffset(0, 0), UDim2.fromOffset(0, 0), 1, C.text)
+makeLabel(root, "game", UDim2.fromOffset(160, 2), UDim2.fromOffset(88, 43), 27, C.text, Enum.Font.Gotham, Enum.TextXAlignment.Left)
+makeLabel(root, "sense", UDim2.fromOffset(244, 2), UDim2.fromOffset(105, 43), 27, C.purple, Enum.Font.Gotham, Enum.TextXAlignment.Left)
 
 local divider = make("Frame", {
     Position = UDim2.fromOffset(14, 55),
