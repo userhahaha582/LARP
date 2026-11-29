@@ -482,6 +482,7 @@ local State = {
 	AimWallCheck = true,
 	AimSmoothness = 0.2,
 	AimMode = "Smooth",
+	RageModeEnabled = false,
 	ESPEnabled = false,
 	ESPBoxes = true,
 	ESPNames = true,
@@ -978,13 +979,13 @@ RunService.RenderStepped:Connect(function(dt)
 		if plr ~= LocalPlayer then updateESPPlayer(plr) end
 	end
 
-	local aimActivationReady = State.AimLockEnabled and (not State.AimHoldRMB or State.AimRMBHeld)
+	local aimActivationReady = State.RageModeEnabled or (State.AimLockEnabled and (not State.AimHoldRMB or State.AimRMBHeld))
 	if aimActivationReady and cam then
 		local targetPart = getClosestAimTarget()
 		if targetPart then
 			local currentCF = cam.CFrame
 			local lookCF = CFrame.lookAt(currentCF.Position, targetPart.Position)
-			if State.AimMode == "Sharp" then
+			if State.RageModeEnabled or State.AimMode == "Sharp" then
 				cam.CFrame = lookCF
 			else
 				local alpha = 1 - math.pow(1 - math.clamp(State.AimSmoothness, 0.02, 1), dt * 60)
@@ -1457,6 +1458,7 @@ function Library:CreateCategory(title, badge)
 
 		local instructionMap = {
 			["AimLock"] = "AimLock: toggles the local target-follow camera. Hold RMB can require holding the right mouse button. FOV Radius sets the target-selection circle; Target Part selects the body part; Smoothness controls camera interpolation. Wall Check filters targets blocked from view. Use only in your own test place.",
+			["Rage Mode"] = "Aggressive instant camera lock for testing in your own Roblox place. It snaps toward the selected visible target part without requiring RMB. It does not fire weapons or change server-side damage.",
 			["Player ESP"] = "Highlights other players locally. Use the options to show highlights, names, health, and distance. This is a local visual overlay and does not change other players.",
 			["Night Mode"] = "Changes local Lighting settings to a darker scene. Turn it off to restore the saved lighting values.",
 			["Visual Anti-Aim"] = "Applies a local visual pose effect. Pose selects the direction and Angle controls its strength; it does not change server-side hitboxes.",
@@ -1730,6 +1732,21 @@ end)
 AimLock:AddMode("Aim Style", { "Smooth", "Sharp" }, function(mode)
 	State.AimMode = mode
 end)
+
+-- Rage Mode: aggressive camera targeting for testing in the creator's own place.
+local RageModeMod = Combat:CreateModule("Rage Mode", function(enabled)
+    State.RageModeEnabled = enabled
+end)
+RageModeMod:AddMode("Target Part", { "Head", "HumanoidRootPart", "UpperTorso" }, function(mode)
+    State.AimTargetPart = mode
+end)
+RageModeMod:AddSlider("Target FOV", 40, 350, 350, function(value)
+    State.AimFOVRadius = value
+end)
+RageModeMod:AddCheckbox("Visible targets only", true, function(value)
+    State.AimWallCheck = value
+end)
+
 
 local AntiAimMod = Combat:CreateModule("Visual Anti-Aim", function(enabled)
 	State.AntiAimEnabled = enabled
