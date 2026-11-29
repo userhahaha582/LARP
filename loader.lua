@@ -212,7 +212,9 @@ corner(icon, 2)
 label(icon, "GS", UDim2.fromScale(1, 1), UDim2.fromOffset(0, 0), 12, C.accent, true)
 
 label(gameTile, "GameSense", UDim2.new(1, -52, 0, 18), UDim2.fromOffset(48, 8), 11, C.text, true)
-label(gameTile, "Updated: local build  •  v1.0", UDim2.new(1, -52, 0, 16), UDim2.fromOffset(48, 26), 9, C.muted, false)
+label(gameTile, "LAST UPDATE: TODAY", UDim2.new(1, -52, 0, 16), UDim2.fromOffset(48, 26), 9, C.muted, false)
+label(gameTile, "ID: 1337  •  SUB EXPIRES: 22.08.99", UDim2.new(1, -52, 0, 16), UDim2.fromOffset(48, 44), 9, C.muted, false)
+label(gameTile, "STATUS: UNDETECTED", UDim2.new(1, -52, 0, 16), UDim2.fromOffset(48, 62), 9, C.green, true)
 
 local loadBtn = button(options, "Load", UDim2.new(1, -102, 0, 27), UDim2.fromOffset(90, 34))
 local rightExit = button(options, "Exit", UDim2.new(1, -102, 0, 69), UDim2.fromOffset(90, 34))
