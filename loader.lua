@@ -97,7 +97,7 @@ local root = make("Frame", {
     Name = "Window",
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromOffset(850, 360),
+    Size = UDim2.fromOffset(900, 370),
     BackgroundColor3 = C.bg,
     BorderSizePixel = 0,
 }, gui)
@@ -126,8 +126,8 @@ local left = make("Frame", {
 
 local loginBox = make("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.new(0.5, 0, 0.52, 0),
-    Size = UDim2.new(1, -42, 0, 230),
+    Position = UDim2.new(0.5, 0, 0.5, 0),
+    Size = UDim2.new(1, -38, 0, 218),
     BackgroundColor3 = C.inset,
     BorderSizePixel = 0,
 }, left)
@@ -141,11 +141,8 @@ local accentLine = make("Frame", {
     BorderSizePixel = 0,
 }, loginBox)
 
-label(loginBox, "GAMESENSE", UDim2.new(1, -30, 0, 24), UDim2.fromOffset(15, 24), 14, C.text, true)
-label(loginBox, "CLIENT LOADER", UDim2.new(1, -30, 0, 16), UDim2.fromOffset(15, 48), 9, C.muted, false)
-
 local username = make("TextBox", {
-    Position = UDim2.new(0.5, -82, 0, 92),
+    Position = UDim2.new(0.5, -82, 0, 38),
     Size = UDim2.fromOffset(164, 24),
     BackgroundColor3 = Color3.fromRGB(35, 36, 39),
     BorderSizePixel = 0,
@@ -161,7 +158,7 @@ corner(username, 2)
 stroke(username, C.border, 0.35)
 
 local accessKey = make("TextBox", {
-    Position = UDim2.new(0.5, -82, 0, 123),
+    Position = UDim2.new(0.5, -82, 0, 69),
     Size = UDim2.fromOffset(164, 24),
     BackgroundColor3 = Color3.fromRGB(35, 36, 39),
     BorderSizePixel = 0,
@@ -176,8 +173,8 @@ local accessKey = make("TextBox", {
 corner(accessKey, 2)
 stroke(accessKey, C.border, 0.35)
 
-local loginBtn = button(loginBox, "Login", UDim2.new(0.5, -82, 0, 161), UDim2.fromOffset(164, 25))
-local leftExit = button(loginBox, "Exit", UDim2.new(0.5, -82, 0, 192), UDim2.fromOffset(164, 25))
+local loginBtn = button(loginBox, "Login", UDim2.new(0.5, -82, 0, 107), UDim2.fromOffset(164, 25))
+local leftExit = button(loginBox, "Exit", UDim2.new(0.5, -82, 0, 139), UDim2.fromOffset(164, 25))
 
 -- Right content
 local right = make("Frame", {
@@ -189,7 +186,7 @@ local right = make("Frame", {
 
 local options = make("Frame", {
     Position = UDim2.fromOffset(14, 12),
-    Size = UDim2.new(1, -28, 0, 132),
+    Size = UDim2.new(1, -28, 0, 142),
     BackgroundColor3 = C.panel,
     BorderSizePixel = 0,
 }, right)
@@ -216,14 +213,14 @@ corner(icon, 2)
 label(icon, "GS", UDim2.fromScale(1, 1), UDim2.fromOffset(0, 0), 12, C.accent, true)
 
 label(gameTile, "GameSense", UDim2.new(1, -52, 0, 18), UDim2.fromOffset(48, 8), 11, C.text, true)
-label(gameTile, "Client interface  •  Local build", UDim2.new(1, -52, 0, 16), UDim2.fromOffset(48, 26), 9, C.muted, false)
+label(gameTile, "Updated: local build  •  v1.0", UDim2.new(1, -52, 0, 16), UDim2.fromOffset(48, 26), 9, C.muted, false)
 
 local loadBtn = button(options, "Load", UDim2.new(1, -102, 0, 27), UDim2.fromOffset(90, 34))
 local rightExit = button(options, "Exit", UDim2.new(1, -102, 0, 69), UDim2.fromOffset(90, 34))
 
 local status = make("Frame", {
-    Position = UDim2.fromOffset(14, 154),
-    Size = UDim2.new(1, -28, 1, -166),
+    Position = UDim2.fromOffset(14, 164),
+    Size = UDim2.new(1, -28, 1, -176),
     BackgroundColor3 = C.panel,
     BorderSizePixel = 0,
 }, right)
@@ -249,7 +246,7 @@ local statusText = make("TextLabel", {
     TextXAlignment = Enum.TextXAlignment.Left,
     TextYAlignment = Enum.TextYAlignment.Top,
     TextWrapped = true,
-    Text = "Connected\nWelcome back.\nGameSense client is ready.\n\nWaiting for user action...",
+    Text = "Connected\nWelcome back.\nGameSense client build: Local\n\nWaiting for user action...",
 }, statusArea)
 
 local function setStatus(message, color)
