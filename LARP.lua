@@ -488,6 +488,9 @@ local State = {
 	ESPNames = true,
 	ESPHealth = true,
 	ESPDistance = true,
+	ESPSkeleton = true,
+	ESPMaxDistance = 1500,
+	ESPPreviewEnabled = false,
 	NightModeEnabled = false,
 	CrosshairEnabled = false,
 	CrosshairSize = 8,
@@ -712,92 +715,165 @@ RegisterThemeHook(function(t)
 end)
 
 
--- ESP: клиентские Highlight + BillboardGui для персонажей игроков
+-- ESP: 2D Box + Skeleton + подписи, отрисовка только на экране
 local ESPObjects = {}
+local function makeESPLine(parent, name)
+	local line = Instance.new("Frame")
+	line.Name = name
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.BorderSizePixel = 0
+	line.BackgroundColor3 = Theme.Secondary
+	line.Visible = false
+	line.ZIndex = 8
+	line.Parent = parent
+	return line
+end
+
+local function setESPLine(line, a, b)
+	local delta = b - a
+	line.Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2)
+	line.Size = UDim2.fromOffset(math.max(1, delta.Magnitude), 2)
+	line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+	line.Visible = true
+end
+
 local function clearESP(plr)
 	local bundle = ESPObjects[plr]
 	if bundle then
-		if bundle.Highlight then bundle.Highlight:Destroy() end
-		if bundle.Billboard then bundle.Billboard:Destroy() end
+		if bundle.Gui then bundle.Gui:Destroy() end
 		ESPObjects[plr] = nil
 	end
+end
+
+local function createESP(plr, char)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "LARP_PlayerESP_" .. plr.UserId
+	gui.IgnoreGuiInset = true
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 20
+	gui.Parent = ScreenGui.Parent
+
+	local box = Instance.new("Frame")
+	box.Name = "Box"
+	box.BackgroundTransparency = 1
+	box.BorderSizePixel = 0
+	box.Visible = false
+	box.ZIndex = 7
+	box.Parent = gui
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 1.5
+	stroke.Color = Theme.Primary
+	stroke.Parent = box
+
+	local label = Instance.new("TextLabel")
+	label.Name = "Info"
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 12
+	label.TextStrokeTransparency = 0.25
+	label.TextColor3 = Theme.Text
+	label.Size = UDim2.fromOffset(220, 18)
+	label.ZIndex = 9
+	label.Parent = gui
+
+	local skeleton = {}
+	for i = 1, 15 do skeleton[i] = makeESPLine(gui, "SkeletonLine" .. i) end
+	local bundle = {Character = char, Gui = gui, Box = box, Stroke = stroke, Label = label, Skeleton = skeleton}
+	ESPObjects[plr] = bundle
+	return bundle
 end
 
 local function updateESPPlayer(plr)
 	if plr == LocalPlayer then return end
 	local char = plr.Character
-	if not State.ESPEnabled or not char then
-		clearESP(plr)
-		return
-	end
-
+	if not State.ESPEnabled or not char then clearESP(plr) return end
 	local hum = char:FindFirstChildOfClass("Humanoid")
-	local head = char:FindFirstChild("Head")
-	if not hum or hum.Health <= 0 or not head then
-		clearESP(plr)
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not hum or hum.Health <= 0 or not root then clearESP(plr) return end
+
+	local camera = Workspace.CurrentCamera
+	if not camera then return end
+	local distance = (camera.CFrame.Position - root.Position).Magnitude
+	local bundle = ESPObjects[plr]
+	if distance > State.ESPMaxDistance then
+		if bundle then bundle.Gui.Enabled = false end
 		return
 	end
-
-	local bundle = ESPObjects[plr]
 	if not bundle or bundle.Character ~= char then
 		clearESP(plr)
-		local highlight = Instance.new("Highlight")
-		highlight.Name = "GameSenseESP"
-		highlight.Adornee = char
-		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-		highlight.FillTransparency = 0.82
-		highlight.OutlineTransparency = 0
-		highlight.Parent = char
-
-		local billboard = Instance.new("BillboardGui")
-		billboard.Name = "GameSenseESPInfo"
-		billboard.Adornee = head
-		billboard.Size = UDim2.fromOffset(150, 34)
-		billboard.StudsOffset = Vector3.new(0, 2.4, 0)
-		billboard.AlwaysOnTop = true
-		billboard.Parent = ScreenGui.Parent
-
-		local label = Instance.new("TextLabel")
-		label.Name = "Info"
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.GothamBold
-		label.TextSize = 12
-		label.TextStrokeTransparency = 0.35
-		label.Parent = billboard
-
-		bundle = {Character = char, Highlight = highlight, Billboard = billboard, Label = label}
-		ESPObjects[plr] = bundle
+		bundle = createESP(plr, char)
 	end
-
-	bundle.Highlight.Enabled = State.ESPBoxes
-	bundle.Highlight.FillColor = Theme.Primary
-	bundle.Highlight.OutlineColor = Theme.Secondary
-	local camera = Workspace.CurrentCamera
-	local distanceText = ""
-	if State.ESPDistance and camera then
-		local rootPart = char:FindFirstChild("HumanoidRootPart")
-		if rootPart then distanceText = "  [" .. math.floor((camera.CFrame.Position - rootPart.Position).Magnitude) .. "m]" end
-	end
-	bundle.Billboard.Enabled = State.ESPNames or State.ESPHealth or State.ESPDistance
-	local healthText = State.ESPHealth and ("  " .. math.floor(hum.Health) .. "/" .. math.floor(hum.MaxHealth)) or ""
-	bundle.Label.Visible = State.ESPNames or State.ESPHealth or State.ESPDistance
-	bundle.Label.Text = (State.ESPNames and plr.DisplayName or "") .. healthText .. distanceText
+	bundle.Gui.Enabled = true
+	bundle.Stroke.Color = Theme.Primary
 	bundle.Label.TextColor3 = Theme.Text
+
+	local cf, size = char:GetBoundingBox()
+	local half = size / 2
+	local minX, minY = math.huge, math.huge
+	local maxX, maxY = -math.huge, -math.huge
+	local visibleCorners = 0
+	for x = -1, 1, 2 do
+		for y = -1, 1, 2 do
+			for z = -1, 1, 2 do
+				local point = cf:PointToWorldSpace(Vector3.new(half.X*x, half.Y*y, half.Z*z))
+				local screen, onScreen = camera:WorldToViewportPoint(point)
+				if onScreen and screen.Z > 0 then visibleCorners += 1 end
+				if screen.Z > 0 then
+					minX = math.min(minX, screen.X); minY = math.min(minY, screen.Y)
+					maxX = math.max(maxX, screen.X); maxY = math.max(maxY, screen.Y)
+				end
+			end
+		end
+	end
+	local boxVisible = visibleCorners > 0 and maxX > minX and maxY > minY
+	bundle.Box.Visible = State.ESPBoxes and boxVisible
+	if boxVisible then
+		bundle.Box.Position = UDim2.fromOffset(minX, minY)
+		bundle.Box.Size = UDim2.fromOffset(maxX-minX, maxY-minY)
+	end
+	local info = {}
+	if State.ESPNames then table.insert(info, plr.DisplayName) end
+	if State.ESPHealth then table.insert(info, math.floor(hum.Health) .. "/" .. math.floor(hum.MaxHealth)) end
+	if State.ESPDistance then table.insert(info, math.floor(distance) .. " studs") end
+	bundle.Label.Text = table.concat(info, "  |  ")
+	bundle.Label.Visible = #info > 0 and boxVisible
+	bundle.Label.Position = UDim2.fromOffset((minX + maxX)/2, minY - 2)
+
+	for _, line in ipairs(bundle.Skeleton) do line.Visible = false end
+	if State.ESPSkeleton and boxVisible then
+		local links = {
+			{"Head","UpperTorso"},{"UpperTorso","LowerTorso"},{"UpperTorso","LeftUpperArm"},
+			{"LeftUpperArm","LeftLowerArm"},{"LeftLowerArm","LeftHand"},{"UpperTorso","RightUpperArm"},
+			{"RightUpperArm","RightLowerArm"},{"RightLowerArm","RightHand"},{"LowerTorso","LeftUpperLeg"},
+			{"LeftUpperLeg","LeftLowerLeg"},{"LeftLowerLeg","LeftFoot"},{"LowerTorso","RightUpperLeg"},
+			{"RightUpperLeg","RightLowerLeg"},{"RightLowerLeg","RightFoot"},{"Head","Torso"},
+		}
+		local lineIndex = 0
+		for _, link in ipairs(links) do
+			local p0 = char:FindFirstChild(link[1])
+			local p1 = char:FindFirstChild(link[2])
+			if p0 and p1 and p0:IsA("BasePart") and p1:IsA("BasePart") then
+				local a, aOn = camera:WorldToViewportPoint(p0.Position)
+				local b, bOn = camera:WorldToViewportPoint(p1.Position)
+				if aOn and bOn and a.Z > 0 and b.Z > 0 then
+					lineIndex += 1
+					if bundle.Skeleton[lineIndex] then
+						bundle.Skeleton[lineIndex].BackgroundColor3 = Theme.Secondary
+						setESPLine(bundle.Skeleton[lineIndex], Vector2.new(a.X,a.Y), Vector2.new(b.X,b.Y))
+					end
+				end
+			end
+		end
+	end
 end
 
 Players.PlayerRemoving:Connect(clearESP)
 for _, plr in ipairs(Players:GetPlayers()) do
-	plr.CharacterAdded:Connect(function()
-		task.wait(0.25)
-		updateESPPlayer(plr)
-	end)
+	plr.CharacterAdded:Connect(function() task.wait(0.25); updateESPPlayer(plr) end)
 end
 Players.PlayerAdded:Connect(function(plr)
-	plr.CharacterAdded:Connect(function()
-		task.wait(0.25)
-		updateESPPlayer(plr)
-	end)
+	plr.CharacterAdded:Connect(function() task.wait(0.25); updateESPPlayer(plr) end)
 end)
 
 -- Настраиваемый прицел в центре экрана
@@ -1459,7 +1535,7 @@ function Library:CreateCategory(title, badge)
 		local instructionMap = {
 			["AimLock"] = "AimLock: toggles the local target-follow camera. Hold RMB can require holding the right mouse button. FOV Radius sets the target-selection circle; Target Part selects the body part; Smoothness controls camera interpolation. Wall Check filters targets blocked from view. Use only in your own test place.",
 			["Rage Mode"] = "Aggressive instant camera lock for testing in your own Roblox place. It snaps toward the selected visible target part without requiring RMB. It does not fire weapons or change server-side damage.",
-			["Player ESP"] = "Highlights other players locally. Use the options to show highlights, names, health, and distance. This is a local visual overlay and does not change other players.",
+			["Player ESP"] = "Shows a 2D box, skeleton, name, health, and distance for nearby player characters. Max distance limits the overlay range. Open settings to see a static ESP preview.",
 			["Night Mode"] = "Changes local Lighting settings to a darker scene. Turn it off to restore the saved lighting values.",
 			["Visual Anti-Aim"] = "Applies a local visual pose effect. Pose selects the direction and Angle controls its strength; it does not change server-side hitboxes.",
 			["Visual SpinBot"] = "Rotates the local character's visual orientation. Spin speed controls rotation rate and Direction selects its direction.",
@@ -1692,6 +1768,68 @@ function Library:CreateCategory(title, badge)
 			end)
 		end
 
+		function Module:AddPreview()
+			local holder = Instance.new("Frame")
+			holder.Name = "ESPPreviewHolder"
+			holder.Size = UDim2.new(1, 0, 0, 150)
+			holder.BackgroundColor3 = Theme.Card
+			holder.BorderSizePixel = 0
+			holder.Parent = SettingsFrame
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 5)
+			corner.Parent = holder
+			local caption = Instance.new("TextLabel")
+			caption.Size = UDim2.new(1, -12, 0, 20)
+			caption.Position = UDim2.fromOffset(6, 3)
+			caption.BackgroundTransparency = 1
+			caption.Font = Enum.Font.GothamBold
+			caption.TextSize = 11
+			caption.Text = "ESP PREVIEW"
+			caption.TextXAlignment = Enum.TextXAlignment.Left
+			caption.TextColor3 = Theme.Muted
+			caption.Parent = holder
+			local sampleBox = Instance.new("Frame")
+			sampleBox.Size = UDim2.fromOffset(62, 92)
+			sampleBox.Position = UDim2.new(0.5, -31, 0, 34)
+			sampleBox.BackgroundTransparency = 1
+			sampleBox.BorderSizePixel = 0
+			sampleBox.Parent = holder
+			local sampleStroke = Instance.new("UIStroke")
+			sampleStroke.Thickness = 1.5
+			sampleStroke.Color = Theme.Primary
+			sampleStroke.Parent = sampleBox
+			local sampleName = Instance.new("TextLabel")
+			sampleName.Size = UDim2.new(0, 150, 0, 16)
+			sampleName.AnchorPoint = Vector2.new(0.5, 1)
+			sampleName.Position = UDim2.new(0.5, 0, 0, -2)
+			sampleName.BackgroundTransparency = 1
+			sampleName.Font = Enum.Font.GothamBold
+			sampleName.TextSize = 10
+			sampleName.Text = "ExamplePlayer  100/100"
+			sampleName.TextColor3 = Theme.Text
+			sampleName.Parent = sampleBox
+			local function previewLine(x1,y1,x2,y2)
+				local line = Instance.new("Frame")
+				local dx,dy=x2-x1,y2-y1
+				line.AnchorPoint=Vector2.new(0.5,0.5)
+				line.Position=UDim2.fromOffset((x1+x2)/2,(y1+y2)/2)
+				line.Size=UDim2.fromOffset(math.sqrt(dx*dx+dy*dy),2)
+				line.Rotation=math.deg(math.atan2(dy,dx))
+				line.BorderSizePixel=0
+				line.BackgroundColor3=Theme.Secondary
+				line.Parent=sampleBox
+			end
+			previewLine(31,8,31,26); previewLine(31,26,17,43); previewLine(31,26,45,43)
+			previewLine(17,43,17,65); previewLine(45,43,45,65); previewLine(31,26,31,55)
+			previewLine(31,55,20,82); previewLine(31,55,42,82)
+			RegisterThemeHook(function(t)
+				holder.BackgroundColor3=t.Card
+				caption.TextColor3=t.Muted
+				sampleStroke.Color=t.Primary
+				sampleName.TextColor3=t.Text
+			end)
+		end
+
 		return Module
 	end
 
@@ -1776,10 +1914,13 @@ local ESPMod = Visuals:CreateModule("Player ESP", function(enabled)
 		for plr in pairs(ESPObjects) do clearESP(plr) end
 	end
 end)
-ESPMod:AddCheckbox("Highlight players", State.ESPBoxes, function(v) State.ESPBoxes = v end)
+ESPMod:AddCheckbox("2D Box", State.ESPBoxes, function(v) State.ESPBoxes = v end)
+ESPMod:AddCheckbox("Skeleton", State.ESPSkeleton, function(v) State.ESPSkeleton = v end)
 ESPMod:AddCheckbox("Player names", State.ESPNames, function(v) State.ESPNames = v end)
 ESPMod:AddCheckbox("Health display", State.ESPHealth, function(v) State.ESPHealth = v end)
 ESPMod:AddCheckbox("Distance", State.ESPDistance, function(v) State.ESPDistance = v end)
+ESPMod:AddSlider("Max distance (studs)", 100, 5000, State.ESPMaxDistance, function(v) State.ESPMaxDistance = v end)
+ESPMod:AddPreview()
 
 local NightModeMod = Visuals:CreateModule("Night Mode", function(enabled)
 	State.NightModeEnabled = enabled
