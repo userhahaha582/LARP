@@ -102,6 +102,64 @@ local root = make("Frame", {
 }, gui)
 corner(root, 3)
 stroke(root, Color3.fromRGB(68, 70, 75), 0.1)
+root.Visible = false
+
+-- Initial passphrase screen. The exact phrase only reveals the main loader UI.
+local gate = make("Frame", {
+    Name = "GameSenseGate",
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(330, 190),
+    BackgroundColor3 = C.panel,
+    BorderSizePixel = 0,
+}, gui)
+corner(gate, 3)
+stroke(gate, Color3.fromRGB(68, 70, 75), 0.1)
+
+local gateTitle = label(gate, "GAMESENSE", UDim2.new(1, -32, 0, 25), UDim2.fromOffset(16, 18), 16, C.accent, true)
+gateTitle.TextXAlignment = Enum.TextXAlignment.Center
+local gateHint = label(gate, "Enter the access phrase to continue", UDim2.new(1, -32, 0, 18), UDim2.fromOffset(16, 51), 10, C.muted, false)
+gateHint.TextXAlignment = Enum.TextXAlignment.Center
+
+local gateInput = make("TextBox", {
+    Position = UDim2.new(0.5, -112, 0, 82),
+    Size = UDim2.fromOffset(224, 29),
+    BackgroundColor3 = Color3.fromRGB(35, 36, 39),
+    BorderSizePixel = 0,
+    Text = "",
+    PlaceholderText = "Access phrase",
+    PlaceholderColor3 = C.muted,
+    TextColor3 = C.text,
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    ClearTextOnFocus = false,
+}, gate)
+corner(gateInput, 2)
+stroke(gateInput, C.border, 0.35)
+
+local gateContinue = button(gate, "Continue", UDim2.new(0.5, -112, 0, 122), UDim2.fromOffset(224, 27))
+local gateMessage = label(gate, "", UDim2.new(1, -32, 0, 16), UDim2.fromOffset(16, 155), 9, C.red, false)
+gateMessage.TextXAlignment = Enum.TextXAlignment.Center
+
+local function submitGate()
+    if gateInput.Text == "GameSense" then
+        gateContinue.Active = false
+        gateContinue.Text = "Opening..."
+        gateMessage.TextColor3 = C.green
+        gateMessage.Text = "Access phrase accepted"
+        root.Visible = true
+        gate:Destroy()
+    else
+        gateMessage.TextColor3 = C.red
+        gateMessage.Text = "Incorrect phrase. Try again."
+        gateInput.Text = ""
+    end
+end
+
+gateContinue.MouseButton1Click:Connect(submitGate)
+gateInput.FocusLost:Connect(function(enterPressed)
+    if enterPressed then submitGate() end
+end)
 
 local scale = make("UIScale", {Scale = 1}, root)
 local function updateScale()
