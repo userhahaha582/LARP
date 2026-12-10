@@ -9,7 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local old = playerGui:FindFirstChild("GameSenseLoader")
+local old = playerGui:FindFirstChild("LARPLoader")
 if old then old:Destroy() end
 
 local C = {
@@ -23,7 +23,7 @@ local C = {
 }
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "GameSenseLoader"
+gui.Name = "LARPLoader"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -91,7 +91,7 @@ end
 
 -- First screen: phrase gate.
 local gate = make("Frame", {
-    Name = "GameSenseGate",
+    Name = "LARPGate",
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.5),
     Size = UDim2.fromOffset(330, 190),
@@ -128,7 +128,7 @@ local root = make("Frame", {
     Name = "MainLoader",
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromOffset(463, 236),
+    Size = UDim2.fromOffset(463, 270),
     BackgroundColor3 = C.bg,
     BorderSizePixel = 0,
     Visible = false,
@@ -141,7 +141,7 @@ local function updateScale()
     local camera = workspace.CurrentCamera
     if not camera then return end
     local viewport = camera.ViewportSize
-    uiScale.Scale = math.clamp(math.min(viewport.X / 490, viewport.Y / 260), 0.65, 1)
+    uiScale.Scale = math.clamp(math.min(viewport.X / 490, viewport.Y / 294), 0.65, 1)
 end
 updateScale()
 if workspace.CurrentCamera then
@@ -197,7 +197,26 @@ infoItem("◷", "BUILD:", "01  /  STABLE", 251, 78, C.text)
 infoItem("●", "STATUS:", "READY TO LOAD", 20, 140, C.green)
 infoItem("▤", "PLATFORM:", "ROBLOX", 251, 140, C.text)
 
-local loadButton = makeButton(root, "L O A D", UDim2.fromOffset(162, 203), UDim2.fromOffset(137, 24))
+makeLabel(root, "PROFILE", UDim2.fromOffset(20, 190), UDim2.fromOffset(90, 14), 9, C.muted, Enum.Font.GothamMedium)
+local profileBox = make("TextBox", {
+    Position = UDim2.fromOffset(20, 207),
+    Size = UDim2.fromOffset(270, 25),
+    BackgroundColor3 = Color3.fromRGB(17, 16, 21),
+    BorderSizePixel = 0,
+    Text = "FARMbluelock235",
+    PlaceholderText = "Username",
+    PlaceholderColor3 = C.muted,
+    TextColor3 = C.text,
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ClearTextOnFocus = false,
+}, root)
+addCorner(profileBox, 4)
+addStroke(profileBox, C.purpleDark, 1, 0.2)
+makeLabel(root, "BUILD  /  DEV", UDim2.fromOffset(310, 207), UDim2.fromOffset(130, 25), 10, C.purple, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+
+local loadButton = makeButton(root, "L O A D", UDim2.fromOffset(162, 239), UDim2.fromOffset(137, 24))
 loadButton.TextSize = 11
 loadButton.Font = Enum.Font.GothamMedium
 loadButton.TextColor3 = Color3.fromRGB(220, 211, 235)
@@ -227,6 +246,8 @@ loadButton.MouseButton1Click:Connect(function()
 
     task.spawn(function()
         local sourceUrl = "https://raw.githubusercontent.com/userhahaha582/LARP/main/LARP.lua"
+        _G.LARP_ProfileName = string.sub(profileBox.Text, 1, 24)
+        if _G.LARP_ProfileName == "" then _G.LARP_ProfileName = player.Name end
 
         if type(loadstring) ~= "function" then
             loadButton.Text = "LOAD FAILED"
