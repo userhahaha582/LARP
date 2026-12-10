@@ -116,7 +116,7 @@ local State = {
 	SpinBotDirection = "Clockwise",
 	SpinBotAngle = 0,
 	GuiScale = 1,
-	WatermarkName = "FARMbluelock235",
+	WatermarkName = (_G.LARP_ProfileName and string.sub(tostring(_G.LARP_ProfileName), 1, 24)) or "FARMbluelock235",
 	BuildName = "DEV",
 }
 
