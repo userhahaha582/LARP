@@ -1,6 +1,6 @@
--- GameSense Loader
--- Compact layout based on the user's reference image.
--- Enter "GameSense" on the first screen, then press LOAD to start LARP.lua.
+-- LARP Client Loader
+-- Dark, compact client-style launcher for the LARP project.
+-- Enter "LARP" on the first screen, then press LOAD to start LARP.lua.
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -18,7 +18,7 @@ local C = {
     muted = Color3.fromRGB(128, 119, 148),
     purple = Color3.fromRGB(174, 75, 255),
     purpleDark = Color3.fromRGB(87, 38, 125),
-    green = Color3.fromRGB(170, 83, 255),
+    green = Color3.fromRGB(111, 224, 170),
     red = Color3.fromRGB(220, 82, 95),
 }
 
@@ -101,8 +101,8 @@ local gate = make("Frame", {
 addCorner(gate, 5)
 addStroke(gate, Color3.fromRGB(55, 42, 68), 1, 0.15)
 
-makeLabel(gate, "gamesense", UDim2.fromOffset(0, 20), UDim2.new(1, 0, 0, 28), 22, C.text, Enum.Font.Gotham, Enum.TextXAlignment.Center)
-makeLabel(gate, "ENTER ACCESS PHRASE", UDim2.fromOffset(0, 58), UDim2.new(1, 0, 0, 18), 9, C.muted, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
+makeLabel(gate, "LARP", UDim2.fromOffset(0, 20), UDim2.new(1, 0, 0, 28), 22, C.text, Enum.Font.Gotham, Enum.TextXAlignment.Center)
+makeLabel(gate, "CLIENT ACCESS", UDim2.fromOffset(0, 58), UDim2.new(1, 0, 0, 18), 9, C.muted, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
 
 local phraseBox = make("TextBox", {
     Position = UDim2.new(0.5, -112, 0, 86),
@@ -110,7 +110,7 @@ local phraseBox = make("TextBox", {
     BackgroundColor3 = Color3.fromRGB(22, 19, 27),
     BorderSizePixel = 0,
     Text = "",
-    PlaceholderText = "Access phrase",
+    PlaceholderText = "Enter LARP",
     PlaceholderColor3 = C.muted,
     TextColor3 = C.text,
     Font = Enum.Font.Gotham,
@@ -176,8 +176,8 @@ local slashC = make("Frame", {
     BorderSizePixel = 0,
 }, logoMark)
 
-makeLabel(root, "game", UDim2.fromOffset(160, 2), UDim2.fromOffset(88, 43), 27, C.text, Enum.Font.Gotham, Enum.TextXAlignment.Left)
-makeLabel(root, "sense", UDim2.fromOffset(244, 2), UDim2.fromOffset(105, 43), 27, C.purple, Enum.Font.Gotham, Enum.TextXAlignment.Left)
+makeLabel(root, "LARP", UDim2.fromOffset(160, 2), UDim2.fromOffset(150, 43), 27, C.text, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
+makeLabel(root, "CLIENT LOADER  /  01", UDim2.fromOffset(264, 12), UDim2.fromOffset(170, 22), 9, C.muted, Enum.Font.GothamMedium, Enum.TextXAlignment.Left)
 
 local divider = make("Frame", {
     Position = UDim2.fromOffset(14, 55),
@@ -192,10 +192,10 @@ local function infoItem(iconText, title, value, x, y, valueColor)
     makeLabel(root, value, UDim2.fromOffset(x + 36, y + 18), UDim2.fromOffset(165, 20), 14, valueColor or C.text, Enum.Font.GothamMedium, Enum.TextXAlignment.Left)
 end
 
-infoItem("●", "Account ID:", "1337", 20, 78, C.purple)
-infoItem("●", "Last Update:", "TODAY", 251, 78, C.text)
-infoItem("⬟", "Status:", "UNDETECTED", 20, 140, C.purple)
-infoItem("▤", "Sub expires in:", "22.08.99   (9999 DAYS)", 251, 140, C.text)
+infoItem("◆", "PROJECT:", "LARP CLIENT", 20, 78, C.purple)
+infoItem("◷", "BUILD:", "01  /  STABLE", 251, 78, C.text)
+infoItem("●", "STATUS:", "READY TO LOAD", 20, 140, C.green)
+infoItem("▤", "PLATFORM:", "ROBLOX", 251, 140, C.text)
 
 local loadButton = makeButton(root, "L O A D", UDim2.fromOffset(162, 203), UDim2.fromOffset(137, 24))
 loadButton.TextSize = 11
@@ -204,11 +204,11 @@ loadButton.TextColor3 = Color3.fromRGB(220, 211, 235)
 addStroke(loadButton, C.purpleDark, 1, 0)
 
 local function openMain()
-    if phraseBox.Text == "GameSense" then
+    if phraseBox.Text == "LARP" then
         root.Visible = true
         gate:Destroy()
     else
-        gateMessage.Text = "Incorrect phrase"
+        gateMessage.Text = "ACCESS DENIED  •  TRY AGAIN"
         phraseBox.Text = ""
     end
 end
