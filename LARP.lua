@@ -8,402 +8,16 @@ local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer
 
--- Оффсеты из offests.txt
--- Источник указывает Roblox Version: version-2c6fd5e09aaf4cfa
--- Значения справочные: обычный Roblox Luau не читает память процесса по этим адресам.
-local Offsets = {
-    AbsolutePosition = 0xf4,
-    AbsoluteRotation = 0xd0,
-    AbsoluteSize = 0x0,
-    AccountAge = 0x364,
-    ActiveAnimations = 0x920,
-    Adornee = 0xd8,
-    AirDensity = 0x18,
-    Anchored = 0x2,
-    AnimationId = 0xa8,
-    AtmosphereColor = 0xa0,
-    AtmosphereDecay = 0xac,
-    AtmosphereDensity = 0xb8,
-    AtmosphereGlare = 0xbc,
-    AtmosphereHaze = 0xc0,
-    AtmosphereOffset = 0xc4,
-    AttachmentPosition = 0xac,
-    AutoJumpEnabled = 0x1cd,
-    BackgroundColor3 = 0x2d8,
-    BackgroundTransparency = 0x2e4,
-    BasePartCastShadow = 0x120,
-    BasePartLocked = 0x121,
-    BasePartMassless = 0x122,
-    BasePartReflectance = 0xf4,
-    BeamAttachment0 = 0x148,
-    BeamAttachment1 = 0x158,
-    BeamBrightness = 0x168,
-    BeamCurveSize0 = 0x16c,
-    BeamCurveSize1 = 0x170,
-    BeamLightEmission = 0x174,
-    BeamLightInfluence = 0x178,
-    BeamTexture = 0x128,
-    BeamTextureLength = 0x184,
-    BeamTextureSpeed = 0x18c,
-    BeamWidth0 = 0x190,
-    BeamWidth1 = 0x194,
-    BeamZOffset = 0x198,
-    BloomEnabled = 0x98,
-    BloomIntensity = 0xa0,
-    BloomSize = 0xa4,
-    BloomThreshold = 0xa8,
-    BlurEnabled = 0x98,
-    BlurSize = 0xa0,
-    BorderColor3 = 0x2e4,
-    BreakJointsOnDeath = 0x1d0,
-    ByteCode_Pointer = 0x18,
-    ByteCode_Size = 0x28,
-    Camera = 0x4a0,
-    CameraImagePlaneDepth = 0x2d4,
-    CameraMaxZoomDistance = 0x370,
-    CameraMinZoomDistance = 0x374,
-    CameraMode = 0x378,
-    CameraOffset = 0x110,
-    CameraPos = 0xe4,
-    CameraRotation = 0xc0,
-    CameraSubject = 0xb0,
-    CameraType = 0x120,
-    CameraViewport = 0x284,
-    CanCollide = 0x8,
-    CanQuery = 0x20,
-    CanTouch = 0x10,
-    CapsLock = 0x40,
-    CFrame = 0xb0,
-    CharacterMeshBaseTextureId = 0xb0,
-    CharacterMeshBodyPart = 0x130,
-    CharacterMeshMeshId = 0xe0,
-    CharacterMeshOverlayTextureId = 0x110,
-    Children = 0x70,
-    ChildrenEnd = 0x8,
-    ClassBase = 0x1b8,
-    ClassDescriptor = 0x18,
-    ClassDescriptorToClassName = 0x8,
-    ClickDetectorMaxActivationDistance = 0xd0,
-    ClockTime = 0xb0,
-    ClothingColor3 = 0x108,
-    ClothingTemplate = 0xe8,
-    Color3 = 0x11c,
-    ColorCorrectionBrightness = 0xdc,
-    ColorCorrectionContrast = 0xe4,
-    ColorCorrectionEnabled = 0x98,
-    ColorCorrectionTintColor = 0xd0,
-    ColorGradingEnabled = 0x98,
-    ColorGradingTonemapperPreset = 0xa0,
-    ColorShift_Bottom = 0xc4,
-    ColorShift_Top = 0xd0,
-    CreatorId = 0x190,
-    CurrentTextBox = 0x48,
-    DataModelPrimitiveCount = 0x430,
-    DataModelToRenderView1 = 0x1d8,
-    DataModelToRenderView2 = 0x8,
-    DataModelToRenderView3 = 0x28,
-    DecalTexture = 0x1c8,
-    DeviceD3D11 = 0x0,
-    Dimensions = 0xb10,
-    DisplayDistanceType = 0x174,
-    DisplayName = 0x120,
-    DistributedGameTime = 0x4c0,
-    DOFEnabled = 0x98,
-    DOFFarIntensity = 0xa0,
-    DOFFocusDistance = 0xa4,
-    DOFInFocusRadius = 0xa8,
-    DOFNearIntensity = 0xac,
-    DragActivatedCursorIcon = 0x188,
-    DragCursorIcon = 0xb0,
-    DragMaxActivationDistance = 0xd0,
-    DragMaxAngle = 0x270,
-    DragMaxForce = 0x274,
-    DragMaxTorque = 0x278,
-    DragMaxTranslation = 0x234,
-    DragMinAngle = 0x27c,
-    DragMinTranslation = 0x240,
-    DragReferenceInstance = 0x1b8,
-    DragResponsiveness = 0x288,
-    EnvironmentDiffuseScale = 0x104,
-    EnvironmentSpecularScale = 0x108,
-    EvaluateStateMachine = 0x1d1,
-    ExposureCompensation = 0x10c,
-    FakeDataModel = 0xaf0,
-    FakeDataModelPointer = 0x8e16368,
-    FakeDataModelToDataModel = 0x1f8,
-    FallenPartsDestroyHeight = 0x20c,
-    FloorMaterial = 0x178,
-    FogColor = 0xdc,
-    FogEnd = 0x114,
-    FogStart = 0x118,
-    FOV = 0x128,
-    GameId = 0x198,
-    GameLoaded = 0x5b8,
-    GeographicLatitude = 0x11c,
-    GlobalShadows = 0x132,
-    GlobalWind = 0x3c,
-    GradientBottom = 0x180,
-    GradientTop = 0x140,
-    GrassLength = 0x1d8,
-    Gravity = 0x218,
-    GuiPosition = 0x2a8,
-    GuiRotation = 0xd0,
-    GuiSize = 0x2c8,
-    Health = 0x184,
-    HealthDisplayDistance = 0x3a0,
-    HealthDisplayType = 0x180,
-    HeartbeatFPS = 0xbe,
-    HeartbeatTask = 0x28e38,
-    HipHeight = 0x188,
-    HumanoidAutoJumpEnabled = 0x1cc,
-    HumanoidAutomaticScalingEnabled = 0x1ce,
-    HumanoidDisplayName = 0xa0,
-    HumanoidHealthDisplayDistance = 0x17c,
-    HumanoidNameDisplayDistance = 0x1a8,
-    HumanoidRootPartRef = 0x460,
-    HumanoidState = 0x8a8,
-    HumanoidStateId = 0x20,
-    Icon = 0xb0,
-    Image = 0x670,
-    InputObject = 0xf8,
-    IsCoreScript = 0x0,
-    IsPlaying = 0x118,
-    IsWalking = 0xa3e,
-    Job_Name = 0x18,
-    JobEnd = 0xd0,
-    JobId = 0x108,
-    JobsPointer = 0x8da5d98,
-    JobStart = 0xc8,
-    Jump = 0x1d4,
-    JumpHeight = 0x198,
-    JumpPower = 0x19c,
-    KeyCode = 0x10c,
-    LayoutOrder = 0x314,
-    LightColor = 0x14c,
-    LightDirection = 0x158,
-    LightingAmbient = 0xb8,
-    LightingBrightness = 0x100,
-    LightingValid = 0x0,
-    LocaleId = 0x100,
-    LocalPlayer = 0x118,
-    LocalScriptByteCode = 0x0,
-    LocalScriptBytecodePointer = 0x18,
-    LocalScriptGUID = 0xb8,
-    LocalScriptHash = 0x188,
-    MatColorAsphalt = 0x30,
-    MatColorBasalt = 0x27,
-    MatColorBrick = 0xf,
-    MatColorCobblestone = 0x33,
-    MatColorConcrete = 0xc,
-    MatColorCrackedLava = 0x2d,
-    MatColorGlacier = 0x1b,
-    MatColorGrass = 0x6,
-    MatColorGround = 0x2a,
-    MatColorIce = 0x36,
-    MatColorLeafyGrass = 0x39,
-    MatColorLimestone = 0x3f,
-    MatColorMud = 0x24,
-    MatColorPavement = 0x42,
-    MatColorRock = 0x18,
-    MatColorSalt = 0x3c,
-    MatColorSand = 0x12,
-    MatColorSandstone = 0x21,
-    MatColorSlate = 0x9,
-    MatColorSnow = 0x1e,
-    MatColorWoodPlanks = 0x15,
-    MaterialType = 0x256,
-    MaxHealth = 0x1a0,
-    MaxSlopeAngle = 0x1a4,
-    MeshContentLRUHolder = 0xc0,
-    MeshId = 0x2f8,
-    MeshPartColor3 = 0x11c,
-    MeshPartTexture = 0x328,
-    ModelInstance = 0x2a0,
-    ModuleScriptByteCode = 0x0,
-    ModuleScriptBytecodePointer = 0x18,
-    ModuleScriptGUID = 0xb8,
-    ModuleScriptHash = 0x0,
-    MoonAngularSize = 0x22c,
-    MoonPosition = 0x174,
-    MoonTextureId = 0xb0,
-    MousePosition = 0xbc,
-    MouseSensitivity = 0x0,
-    MoveDirection = 0x134,
-    MoveToPart = 0x100,
-    MoveToPoint = 0x158,
-    Name = 0x0,
-    NameContainer = 0x68,
-    NameDisplayDistance = 0x3b0,
-    NameOcclusion = 0x1ac,
-    NameSize = 0x10,
-    OutdoorAmbient = 0xe8,
-    Parent = 0x60,
-    ParticleAcceleration = 0x1c8,
-    ParticleBrightness = 0x204,
-    ParticleDrag = 0x208,
-    ParticleLifetime = 0x1dc,
-    ParticleLightEmission = 0x220,
-    ParticleLightInfluence = 0x224,
-    ParticleRate = 0x230,
-    ParticleRotation = 0x1ec,
-    ParticleRotSpeed = 0x1e4,
-    ParticleSpeed = 0x1f4,
-    ParticleSpreadAngle = 0x1fc,
-    ParticleTexture = 0x1a8,
-    ParticleTimeScale = 0x244,
-    ParticleVelocityInheritance = 0x248,
-    ParticleZOffset = 0x24c,
-    PartSize = 0x1c4,
-    PhysicsSenderMaxBandwidthBps = 0x8135318,
-    PlaceId = 0x1a0,
-    PlaceVersion = 0x1bc,
-    PlatformStand = 0x1d5,
-    PlatformStatePointer = 0x51d9c126,
-    PlayerConfigurerPointer = 0x0,
-    PlayerMouse = 0x1278,
-    PlayerMouseWorkspace = 0x138,
-    Position = 0xd4,
-    PrimaryPart = 0x240,
-    Primitive = 0x178,
-    PrimitiveAssemblyAngularVelocity = 0xec,
-    PrimitiveAssemblyLinearVelocity = 0xe0,
-    PrimitiveFlags = 0x1be,
-    PrimitiveOwner = 0x220,
-    Primitives = 0x2a0,
-    PrimitiveValidateValue = 0x6,
-    ProximityPromptActionText = 0x98,
-    ProximityPromptEnabled = 0x11e,
-    ProximityPromptGamepadKeyCode = 0x104,
-    ProximityPromptHoldDuraction = 0x108,
-    ProximityPromptMaxActivationDistance = 0x110,
-    ProximityPromptMaxObjectText = 0xb8,
-    ReadOnlyGravity = 0x9c8,
-    RenderJobFakeDataModel = 0x38,
-    RenderJobRealDataModel = 0x1f0,
-    RenderJobRenderView = 0x1e0,
-    RenderView = 0xc50,
-    RequiresLineOfSight = 0x11f,
-    RequiresNeck = 0x1d6,
-    RichText = 0x7c8,
-    RigType = 0x1b8,
-    Scale = 0x12c,
-    ScreenGui_Enabled = 0x40d,
-    ScriptByteCode = 0x0,
-    ScriptContext = 0x440,
-    ScriptContextRequireBypass = 0x0,
-    ScriptGUID = 0xb8,
-    ScriptHash = 0x188,
-    SeatOccupant = 0x200,
-    SeatPart = 0xf0,
-    ServerIP = 0x5a0,
-    Shape = 0x1a0,
-    Sit = 0x1d6,
-    Sky = 0x1b8,
-    SkyboxBk = 0xe0,
-    SkyboxDn = 0x110,
-    SkyboxFt = 0x140,
-    SkyboxLf = 0x170,
-    SkyboxOrientation = 0x220,
-    SkyboxRt = 0x1a0,
-    SkyboxUp = 0x1d0,
-    SkyValid = 0x0,
-    SoundLooped = 0x115,
-    SoundPlaybackSpeed = 0xfc,
-    SoundRollOffMaxDistance = 0x100,
-    SoundRollOffMinDistance = 0x104,
-    SoundSoundGroup = 0xd0,
-    SoundSoundId = 0xb0,
-    SoundVolume = 0x110,
-    Source = 0x164,
-    SpawnLocationAllowTeamChangeOnTouch = 0x1d8,
-    SpawnLocationEnabled = 0x1d9,
-    SpawnLocationForcefieldDuration = 0x1d0,
-    SpawnLocationNeutral = 0x1da,
-    SpawnLocationTeamColor = 0x1d4,
-    SpecialMeshMeshId = 0xe0,
-    SpecialMeshScale = 0xac,
-    StarCount = 0x230,
-    StatsItemValue = 0xb93d,
-    StatsValue = 0xaef,
-    StringLength = 0x10,
-    SunAngularSize = 0x224,
-    SunPosition = 0x168,
-    SunRaysEnabled = 0x98,
-    SunRaysIntensity = 0xa0,
-    SunRaysSpread = 0xa4,
-    SunTextureId = 0x200,
-    SurfaceAlphaMode = 0x1d8,
-    SurfaceColor = 0x1c0,
-    SurfaceColorMap = 0xb0,
-    SurfaceEmissiveMaskContent = 0xe0,
-    SurfaceEmissiveStrength = 0x1dc,
-    SurfaceEmissiveTint = 0x1cc,
-    SurfaceMetalnessMap = 0x110,
-    SurfaceNormalMap = 0x140,
-    SurfaceRoughnessMap = 0x170,
-    TargetPoint = 0x140,
-    TaskSchedulerMaxFPS = 0xb0,
-    TaskSchedulerPointer = 0x8da5d98,
-    Team = 0x2e0,
-    TeamColor = 0x3b8,
-    TerrainMaterialColors = 0x4a0,
-    TextColor3 = 0xae0,
-    TextLabelText = 0xa30,
-    TextLabelVisible = 0x730,
-    Texture_Texture = 0x1c8,
-    This = 0x8,
-    ToolCanBeDropped = 0x4a0,
-    ToolEnabled = 0x4a1,
-    ToolGrip = 0x494,
-    ToolManualActivationOnly = 0x4a2,
-    ToolRequiresHandle = 0x4a3,
-    ToolTextureId = 0x348,
-    ToolTooltip = 0x450,
-    Transparency = 0x118,
-    UnionOperationAssetId = 0x2f8,
-    UseJumpPower = 0x1d9,
-    UserId = 0xb8,
-    ValidatePrimitive = 0x6,
-    Value = 0xa0,
-    VehicleSeatMaxSpeed = 0x210,
-    VehicleSeatSteer = 0x214,
-    VehicleSeatThrottle = 0x218,
-    VehicleSeatTorque = 0x21c,
-    VehicleSeatTurnSpeed = 0x220,
-    Velocity = 0xe0,
-    viewmatrix = 0x1b0,
-    ViewportSize = 0x2c4,
-    VisualEngine = 0x0,
-    VisualEnginePointer = 0x8896b98,
-    WalkSpeed = 0x1c8,
-    WalkSpeedCheck = 0x39c,
-    WalkTimer = 0x0,
-    WaterColor = 0x1c8,
-    WaterReflectance = 0x1e0,
-    WaterTransparency = 0x1e4,
-    WaterWaveSize = 0x1e8,
-    WaterWaveSpeed = 0x1ec,
-    WeldConstraintPart0 = 0xa0,
-    WeldConstraintPart1 = 0xb0,
-    WindowInputState = 0x288,
-    Workspace = 0x168,
-    World = 0x3f8,
-    WorldAirProperties = 0x230,
-    worldStepsPerSec = 0x868,
-    ZIndex = 0x33c,
-}
-
-_G.LARP_Offsets = Offsets
-_G.LARP_OffsetsCount = 379
+-- UI/client settings only; no external process memory access.
 
 -- Очистка старого UI при перезапуске
-local existingCore = CoreGui:FindFirstChild("GameSenseUI")
+local existingCore = CoreGui:FindFirstChild("LARPUI")
 if existingCore then
 	existingCore:Destroy()
 end
 local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-if playerGui and playerGui:FindFirstChild("GameSenseUI") then
-	playerGui.GameSenseUI:Destroy()
+if playerGui and playerGui:FindFirstChild("LARPUI") then
+	playerGui.LARPUI:Destroy()
 end
 
 -- Цветовые темы для Theme Switcher
@@ -502,7 +116,8 @@ local State = {
 	SpinBotDirection = "Clockwise",
 	SpinBotAngle = 0,
 	GuiScale = 1,
-	WatermarkName = LocalPlayer.Name,
+	WatermarkName = "FARMbluelock235",
+	BuildName = "DEV",
 }
 
 local savedLighting = {
@@ -517,7 +132,7 @@ local function getHumanoid()
 end
 
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "GameSenseUI"
+ScreenGui.Name = "LARPUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -587,7 +202,7 @@ WmMeta.Size = UDim2.new(1, -108, 1, -2)
 WmMeta.Position = UDim2.new(0, 100, 0, 0)
 WmMeta.BackgroundTransparency = 1
 WmMeta.Font = Enum.Font.GothamMedium
-WmMeta.Text = State.WatermarkName .. "  •  60 FPS"
+WmMeta.Text = State.WatermarkName .. "  •  DEV  •  60 FPS"
 WmMeta.TextSize = 11
 WmMeta.TextXAlignment = Enum.TextXAlignment.Right
 WmMeta.Parent = Watermark
@@ -1007,7 +622,7 @@ RunService.RenderStepped:Connect(function(dt)
 	fpsFrames += 1
 	if fpsTimer >= 0.4 then
 		local fps = math.clamp(math.round(fpsFrames / fpsTimer), 1, 999)
-		WmMeta.Text = State.WatermarkName .. "  •  " .. tostring(fps) .. " FPS"
+		WmMeta.Text = State.WatermarkName .. "  •  DEV  •  " .. tostring(fps) .. " FPS"
 		fpsTimer = 0
 		fpsFrames = 0
 	end
@@ -1903,73 +1518,11 @@ end
 -- КАТЕГОРИИ И МОДУЛИ
 ---------------------------------------------------------------------
 
-local Combat = Library:CreateCategory("Combat", "PVP")
 local Movement = Library:CreateCategory("Movement", "MOVE")
 local Visuals = Library:CreateCategory("Visuals", "GFX")
 local Misc = Library:CreateCategory("Misc", "UTIL")
 
-local AimLock = Combat:CreateModule("AimLock", function(enabled)
-	State.AimLockEnabled = enabled
-end)
-AimLock:AddCheckbox("Hold RMB", State.AimHoldRMB, function(val)
-	State.AimHoldRMB = val
-	if not val then State.AimRMBHeld = false end
-end)
-AimLock:AddCheckbox("Show FOV", State.AimShowFOV, function(val)
-	State.AimShowFOV = val
-end)
-AimLock:AddSlider("FOV Radius", 40, 350, State.AimFOVRadius, function(val)
-	State.AimFOVRadius = val
-end)
-AimLock:AddMode("Target Part", { "Head", "HumanoidRootPart", "UpperTorso" }, function(mode)
-	State.AimTargetPart = mode
-end)
-AimLock:AddCheckbox("Wall Check", State.AimWallCheck, function(val)
-	State.AimWallCheck = val
-end)
-AimLock:AddSlider("Smoothness", 0.05, 1, State.AimSmoothness, function(val)
-	State.AimSmoothness = val
-end)
-AimLock:AddMode("Aim Style", { "Smooth", "Sharp" }, function(mode)
-	State.AimMode = mode
-end)
-
--- Rage Mode: aggressive camera targeting for testing in the creator's own place.
-local RageModeMod = Combat:CreateModule("Rage Mode", function(enabled)
-    State.RageModeEnabled = enabled
-end)
-RageModeMod:AddMode("Target Part", { "Head", "HumanoidRootPart", "UpperTorso" }, function(mode)
-    State.AimTargetPart = mode
-end)
-RageModeMod:AddSlider("Target FOV", 40, 350, 350, function(value)
-    State.AimFOVRadius = value
-end)
-RageModeMod:AddCheckbox("Visible targets only", true, function(value)
-    State.AimWallCheck = value
-end)
-
-
-local AntiAimMod = Combat:CreateModule("Visual Anti-Aim", function(enabled)
-	State.AntiAimEnabled = enabled
-	if not enabled then applyVisualAntiAim() end
-end)
-AntiAimMod:AddMode("Pose", { "Look Down", "Look Up", "Tilt Left", "Tilt Right" }, function(mode)
-	State.AntiAimMode = mode
-end)
-AntiAimMod:AddSlider("Angle", 10, 85, State.AntiAimPitch, function(value)
-	State.AntiAimPitch = value
-end)
-
-local SpinBotMod = Combat:CreateModule("Visual SpinBot", function(enabled)
-	State.SpinBotEnabled = enabled
-	if not enabled then spinAngle = 0 end
-end)
-SpinBotMod:AddSlider("Spin speed", 30, 1440, State.SpinBotSpeed, function(value)
-	State.SpinBotSpeed = value
-end)
-SpinBotMod:AddMode("Direction", { "Clockwise", "Counterclockwise" }, function(mode)
-	State.SpinBotDirection = mode
-end)
+-- Combat placeholders removed: this client exposes only implemented local UI/gameplay tools.
 
 local ESPMod = Visuals:CreateModule("Player ESP", function(enabled)
 	State.ESPEnabled = enabled
