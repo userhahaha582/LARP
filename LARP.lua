@@ -536,9 +536,9 @@ local function RegisterThemeHook(fn)
 	fn(Theme)
 end
 
--- Ватермарка GAMESENSE в правом верхнем углу
+-- Ватермарка LARP в правом верхнем углу
 local Watermark = Instance.new("Frame")
-Watermark.Name = "GameSenseWatermark"
+Watermark.Name = "LARPWatermark"
 Watermark.AnchorPoint = Vector2.new(1, 0)
 Watermark.Position = UDim2.new(1, -18, 0, 16)
 Watermark.Size = UDim2.new(0, 268, 0, 32)
@@ -573,7 +573,7 @@ WmBrand.Size = UDim2.new(0, 92, 1, -2)
 WmBrand.Position = UDim2.new(0, 10, 0, 0)
 WmBrand.BackgroundTransparency = 1
 WmBrand.Font = Enum.Font.GothamBlack
-WmBrand.Text = "GAMESENSE"
+WmBrand.Text = "LARP"
 WmBrand.TextColor3 = Color3.new(1, 1, 1)
 WmBrand.TextSize = 12
 WmBrand.TextXAlignment = Enum.TextXAlignment.Left
@@ -1077,19 +1077,24 @@ MainContainer.Name = "MainContainer"
 MainContainer.AnchorPoint = Vector2.new(0.5, 0.5)
 MainContainer.Position = UDim2.fromScale(0.5, 0.5)
 MainContainer.Size = UDim2.fromOffset(820, 560)
-MainContainer.BackgroundColor3 = Color3.fromRGB(19, 19, 21)
+MainContainer.BackgroundColor3 = Theme.Surface
 MainContainer.BorderSizePixel = 0
 MainContainer.Parent = ScreenGui
 local MainCorner = Instance.new("UICorner")
-MainCorner.CornerRadius = UDim.new(0, 4)
+MainCorner.CornerRadius = UDim.new(0, 8)
 MainCorner.Parent = MainContainer
 local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(75, 75, 82)
+MainStroke.Color = Theme.Border
 MainStroke.Thickness = 1
+MainStroke.Transparency = 0.12
 MainStroke.Parent = MainContainer
+RegisterThemeHook(function(t)
+	MainContainer.BackgroundColor3 = t.Surface
+	MainStroke.Color = t.Border
+end)
 
 local MainScale = Instance.new("UIScale")
-MainScale.Name = "GameSenseUIScale"
+MainScale.Name = "LARPUIScale"
 MainScale.Scale = State.GuiScale
 MainScale.Parent = MainContainer
 
@@ -1104,12 +1109,35 @@ local BrandTitle = Instance.new("TextLabel")
 BrandTitle.Position = UDim2.fromOffset(18, 9)
 BrandTitle.Size = UDim2.new(1, -36, 0, 28)
 BrandTitle.BackgroundTransparency = 1
-BrandTitle.Font = Enum.Font.GothamBold
-BrandTitle.Text = "GAMESENSE"
-BrandTitle.TextSize = 17
+BrandTitle.Font = Enum.Font.GothamBlack
+BrandTitle.Text = "LARP"
+BrandTitle.TextSize = 19
 BrandTitle.TextXAlignment = Enum.TextXAlignment.Left
-BrandTitle.TextColor3 = Color3.fromRGB(235, 235, 240)
+BrandTitle.TextColor3 = Theme.Text
 BrandTitle.Parent = MainContainer
+local BrandMeta = Instance.new("TextLabel")
+BrandMeta.Name = "BuildLabel"
+BrandMeta.Position = UDim2.fromOffset(78, 12)
+BrandMeta.Size = UDim2.fromOffset(150, 20)
+BrandMeta.BackgroundTransparency = 1
+BrandMeta.Font = Enum.Font.GothamMedium
+BrandMeta.Text = "CLIENT  /  BUILD 01"
+BrandMeta.TextSize = 9
+BrandMeta.TextColor3 = Theme.Muted
+BrandMeta.TextXAlignment = Enum.TextXAlignment.Left
+BrandMeta.Parent = MainContainer
+RegisterThemeHook(function(t)
+	BrandTitle.TextColor3 = t.Text
+	BrandMeta.TextColor3 = t.Muted
+end)
+local HeaderDivider = Instance.new("Frame")
+HeaderDivider.Name = "HeaderDivider"
+HeaderDivider.Position = UDim2.fromOffset(14, 43)
+HeaderDivider.Size = UDim2.new(1, -28, 0, 1)
+HeaderDivider.BackgroundColor3 = Theme.Border
+HeaderDivider.BorderSizePixel = 0
+HeaderDivider.Parent = MainContainer
+RegisterThemeHook(function(t) HeaderDivider.BackgroundColor3 = t.Border end)
 
 local SideBar = Instance.new("Frame")
 SideBar.Position = UDim2.fromOffset(0, 0)
