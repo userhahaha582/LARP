@@ -2037,23 +2037,7 @@ SkyboxMod:AddTextInput("Skybox asset ID", "", function(value)
     end
 end)
 
--- Viewmodel depends on the weapon model hierarchy supplied by the game.
-local CustomViewmodelMod = Misc:CreateModule("Custom Viewmodel", function(on)
-    MiscState.CustomViewmodel = on
-    logMisc("Custom Viewmodel requires a supported first-person weapon model")
-end)
-local NameStealerMod = Misc:CreateModule("Name Stealer", function(on)
-    MiscState.NameStealer = on
-    logMisc("Name Stealer is display-only; account identity is not changed")
-end)
-local ConfigMod = Misc:CreateModule("Config System", function(on)
-    MiscState.ConfigSystem = on
-    logMisc("Config UI enabled; persistent file storage is not available in standard Roblox LocalScripts")
-end)
-local StreamProofMod = Misc:CreateModule("Stream Proof", function(on)
-    MiscState.StreamProof = on
-    logMisc("Stream Proof cannot guarantee exclusion from capture or streaming software")
-end)
+-- Removed placeholder modules that had no supported implementation.
 
 local WatermarkMod = Misc:CreateModule("Watermark", function(on)
     MiscState.Watermark = on
@@ -2098,13 +2082,7 @@ local EventLoggerMod = Misc:CreateModule("Event Logger", function(on)
     logMisc("Event Logger " .. (on and "enabled" or "disabled"))
 end)
 
-local HitSoundMod = Misc:CreateModule("Hit Sound", function(on)
-    MiscState.HitSound = on
-    logMisc("Hit Sound toggle changed; connect to confirmed hit event")
-end)
-HitSoundMod:AddTextInput("Sound asset ID", "rbxassetid://", function(value)
-    MiscState.HitSoundId = value
-end)
+-- Hit Sound placeholder removed until a real hit-confirm event is connected.
 
 local CustomMenuMod = Misc:CreateModule("Custom Menu", function(on)
     MiscState.CustomMenu = on
